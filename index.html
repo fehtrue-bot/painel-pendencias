@@ -1425,7 +1425,7 @@ function reModal(){const FXc={"+31 dias":"#C2362B","15 a 30 dias":"#E07B24","7 a
   const pass=(g,sem)=>(sem==="srv"||!rmF.srv||g.fam===rmF.srv)&&(sem==="fx"||!rmF.fx||g.fx===rmF.fx)&&(sem==="q"||!rmF.q||qk(g.q)===rmF.q);
   const t=U(rmF.txt||"").trim();const tOk=g=>(!rmF.tss||g.tss.has(rmF.tss))&&(!t||U(g.forn+" "+g.end+" "+[...g.tss].join(" ")+" "+g.os.join(" ")).includes(t));
   const L=G.filter(g=>pass(g)&&tOk(g));
-  $("rmSub").textContent=`Fornecimentos com Qtd OS 2 ou mais · planilha de ${hoje?dm(hoje.data):"–"} · clique numa barra para filtrar, numa linha para abrir as OS`;
+  $("rmSub").textContent=`Fornecimentos com Qtd OS 2 ou mais · planilha de ${hoje?dm(hoje.data):"–"} · clique numa linha para abrir as OS`;
   const n31=L.filter(g=>g.fx==="+31 dias").length,nOS=L.reduce((a,g)=>a+g.q,0),mx=L.reduce((a,g)=>Math.max(a,g.q),0);
   const kp=`<div class="rm-k"><div style="--c:#0B2545"><small>Fornecimentos</small><b>${nf(L.length)}</b><span>com reincidência${L.length!==G.length?` · de ${nf(G.length)}`:""}</span></div><div style="--c:#B36200"><small>OS somadas</small><b>${nf(nOS)}</b><span>soma da Qtd OS</span></div><div style="--c:#C2362B"><small>Com +31 dias</small><b>${nf(n31)}</b><span>${L.length?Math.round(n31/L.length*100):0}% da lista</span></div><div style="--c:#A3271C"><small>Mais vezes</small><b>${mx?nf(mx)+"x":"–"}</b><span>maior Qtd OS</span></div></div>`;
   const bars=(tit,dim,itens)=>{const base=G.filter(g=>pass(g,dim)&&tOk(g));const c={};for(const g of base){const k=dim==="srv"?g.fam:dim==="fx"?g.fx:qk(g.q);c[k]=(c[k]||0)+1;}const M=Math.max(1,...Object.values(c));
@@ -1439,7 +1439,7 @@ function reModal(){const FXc={"+31 dias":"#C2362B","15 a 30 dias":"#E07B24","7 a
   const tb=`<div class="rm-t"><table><thead><tr>${th("q","Vezes")}${th("forn","Fornecimento")}${th("end","Endereço")}${th("srv","Serviço")}${th("d","Prazo")}<th>OS</th></tr></thead><tbody>${L.map(g=>`<tr data-go='${JSON.stringify({busca:String(g.forn)})}'><td><span class="re-q q${g.q>=4?4:g.q}">${nf(g.q)}x</span></td><td class="mono"><b>${esc(g.forn)}</b></td><td>${esc(endT(g.end))}</td><td>${esc(g.fam)}<small>${esc([...g.tss].map(cap).join(" · "))}</small></td><td><b style="color:${FXc[g.fx]||"#6B7785"}">${esc((g.fx||"").replace(" dias",""))}</b><small>${nf(g.d)} dias</small></td><td class="mono"><small style="color:#3E5163;font-size:12px">${[...new Set(g.os)].filter(Boolean).map(esc).join(", ")}</small></td></tr>`).join("")||'<tr><td colspan="6" class="re-vz">Nenhum fornecimento com esse filtro.</td></tr>'}</tbody></table></div>`;
   const ev=`<div class="rm-c rm-evo"><h4>Evolução das reincidências<small id="rmEvN"></small></h4><div class="chart re-chart" id="rmEv"></div></div>`;
   const foc=document.activeElement&&document.activeElement.id==="rmQ";const pos=foc?document.activeElement.selectionStart:null;
-  $("rmB").innerHTML=kp+gr+ev+fl+tb;try{reEvoLinha($("rmEv"),$("rmEvN"));}catch(e){console.warn(e);}
+  $("rmB").innerHTML=kp+ev+fl+tb;try{reEvoLinha($("rmEv"),$("rmEvN"));}catch(e){console.warn(e);}
   if(foc){const i=$("rmQ");i.focus();try{i.setSelectionRange(pos,pos);}catch(_){}}}
 $("reOpen").addEventListener("click",e=>{e.stopPropagation();reAbrir();});
 $("rmX").addEventListener("click",reFechar);
