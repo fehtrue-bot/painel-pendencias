@@ -757,7 +757,7 @@ body{background:#E8EEF7}
     </div>
     </div>
     <div id="dbP2" hidden>
-    <article class="card dbw"><header class="ch"><div><h3>Reincidências com OS aberta → “SENDO EXECUTADO NA OS”</h3><p>Suba a planilha de trabalho. O painel pega as linhas que são <b>reincidência</b> (coluna Reincidência, ou Qtd OS 2 ou mais no Databricks), e em todas que têm <b>OS no Status</b> troca o Status para <b>SENDO EXECUTADO NA OS número - serviço</b>. Depois você baixa um Excel <b>só com as linhas alteradas</b>.</p></div><button type="button" id="rsZerar">Zerar</button></header>
+    <article class="card dbw"><header class="ch"><div><h3>Reincidências com OS aberta → “SENDO EXECUTADO NA OS”</h3><p>Suba a planilha de trabalho. O painel pega as linhas com <b>OS no Status</b>: as <b>reincidências até 3x</b> (coluna Reincidência, ou Qtd OS no Databricks) e todas as outras que <b>não são vistoria</b>. Reincidência com <b>mais de 3x</b> e linha em amarelo forte ficam de fora. Nelas troca o Status para <b>SENDO EXECUTADO NA OS número - serviço</b>. Depois você baixa um Excel <b>só com as linhas alteradas</b>.</p></div><button type="button" id="rsZerar">Zerar</button></header>
       <div class="czup"><label class="czslot" for="rsArq"><b>Planilha de trabalho (.xlsx)</b><small id="rsNome">clique para escolher</small><input type="file" id="rsArq" accept=".xlsx" hidden></label></div>
       <div class="row" style="margin-top:12px"><button type="button" class="primary" id="rsOk" disabled>Conferir</button><span class="msg" id="rsMsg"></span></div>
     </article>
@@ -1570,7 +1570,8 @@ $("rsOk").onclick=async()=>{if(!rsArqF)return;$("rsOk").disabled=true;rsMsgT("Le
         const os=key(r[iOS]),fo=iF>=0?key(r[iF]):"";let q=0;
         if(iR>=0){const v=clean(r[iR]);const m=v.match(/(\d+)/);if(v)q=m?Number(m[1]):2;}
         if(!q)q=qOS.get(os)||(fo?qF.get(fo):0)||0;
-        if(q<2)return;
+        // entra: reincidência até 3x (inclusive vistoria) ou qualquer OS que não seja vistoria · fica de fora: reincidência com mais de 3x
+        if(q>3)return;if(q<2&&/VISTORI/.test(U(t)))return;
         cands.push({aba:nome,ri:i,os,fo,end:iE>=0?clean(String(r[iE]??"").replace(/\.0{6,}/,"")):"",tss:iTs>=0?clean(r[iTs]):"",q,de:t,ns});});}
     if(!achou)throw new Error("não achei nenhuma aba com as colunas OS e Status");
     const nums=[...new Set(cands.flatMap(x=>x.ns))];rsMsgT(`Conferindo ${nums.size||nums.length} OS na carteira…`);const info={};let dc="";
@@ -1581,16 +1582,16 @@ $("rsOk").onclick=async()=>{if(!rsArqF)return;$("rsOk").disabled=true;rsMsgT("Le
     RSW={nome:rsArqF.name,linhas,dc};rsRender();rsMsgT(`Pronto: ${linhas.filter(x=>x.ok).length} linhas alteradas.`);}
   catch(err){rsMsgT("Não consegui: "+err.message,true);}finally{$("rsOk").disabled=!rsArqF;}};
 function rsRender(){const tem=!!RSW;$("rsRes").hidden=!tem;if(!tem)return;const L=RSW.linhas;const nOk=L.filter(x=>x.ok).length,nJa=L.filter(x=>x.para&&!x.ok).length,nNao=L.filter(x=>!x.para).length;
-  $("rsK").innerHTML=[["Alteradas para SENDO EXECUTADO",nOk,"#0B4F8A"],["Já estavam assim",nJa,"#23824F"],["Sem OS no Status",nNao,"#6B7785"]].map(([l,v,c])=>`<div style="--c:${c}"><small>${l}</small><b>${nf(v)}</b></div>`).join("");
-  $("rsNota").textContent=`${RSW.nome}${RSW.dc?" · carteira de "+dm(RSW.dc):""} · só reincidências com OS no Status · linhas em amarelo forte ficam como estão`;
+  $("rsK").innerHTML=[["Reincidências (até 3x)",L.filter(x=>x.ok&&x.q>=2).length,"#C2362B"],["Alteradas para SENDO EXECUTADO",nOk,"#0B4F8A"],["Já estavam assim",nJa,"#23824F"],["Sem OS no Status",nNao,"#6B7785"]].map(([l,v,c])=>`<div style="--c:${c}"><small>${l}</small><b>${nf(v)}</b></div>`).join("");
+  $("rsNota").textContent=`${RSW.nome}${RSW.dc?" · carteira de "+dm(RSW.dc):""} · OS no Status: reincidências até 3x e as demais que não são vistoria · reincidência com mais de 3x e linhas em amarelo forte ficam como estão`;
   const ord=L.slice().sort((a,b)=>(b.ok-a.ok)||(!!b.para-!!a.para)||(b.q-a.q));
-  $("rsT").innerHTML=`<thead><tr><th>Reincid.</th><th>Aba</th><th>OS</th><th>Endereço</th><th>Status antes</th><th>Status novo</th></tr></thead><tbody>`+ord.map(x=>`<tr class="${x.ok?"":"dbno"}"><td><span class="re-x">⚠ ${nf(x.q)}x</span></td><td>${esc(x.aba)}</td><td class="mono">${esc(x.os)}</td><td>${esc(x.end)}</td><td><small>${esc(x.de)}</small></td><td>${x.ok?`<b style="color:#0B4F8A">${esc(x.para)}</b>`:x.para?'<span class="note">já está assim</span>':`<span class="note">fica igual · ${esc(x.sit||"")}</span>`}</td></tr>`).join("")+"</tbody>";}
+  $("rsT").innerHTML=`<thead><tr><th>Reincid.</th><th>Aba</th><th>OS</th><th>Endereço</th><th>Status antes</th><th>Status novo</th></tr></thead><tbody>`+ord.map(x=>`<tr class="${x.ok?"":"dbno"}"><td>${x.q>=2?`<span class="re-x">⚠ ${nf(x.q)}x</span>`:'<span class="note">–</span>'}</td><td>${esc(x.aba)}</td><td class="mono">${esc(x.os)}</td><td>${esc(x.end)}</td><td><small>${esc(x.de)}</small></td><td>${x.ok?`<b style="color:#0B4F8A">${esc(x.para)}</b>`:x.para?'<span class="note">já está assim</span>':`<span class="note">fica igual · ${esc(x.sit||"")}</span>`}</td></tr>`).join("")+"</tbody>";}
 $("rsBaixar").onclick=()=>{if(!RSW)return;const X=RSW.linhas.filter(x=>x.ok);if(!X.length){rsMsgT("Nenhuma linha para alterar.",true);return;}
   const L=novoLivro(),st=L.st;const NAVY="16365C";
   const sH=st({f:{b:true,sz:11,c:"FFFFFF"},fill:NAVY,h:"left",v:"center",bd:"FFFFFF"}),sB=st({f:{sz:11},bd:"D9E1EA",v:"center"}),sR=st({f:{b:true,sz:11,c:"FFFFFF"},fill:"C0392B",h:"center",v:"center",bd:"D9E1EA"}),sV=st({f:{b:true,sz:11,c:"000000"},fill:"92D050",bd:"D9E1EA",v:"center"});
   const f=folha("Alteradas",{widths:[12,18,16,50,48,62,30,22],heights:{0:22},freeze:"A2",tab:"92D050"});
   ["Reincidência","OS","Fornecimento","Endereço OS","Status antes","Status novo","Serviço (TSS)","Aba"].forEach((h,c)=>f.cells.set("0,"+c,{v:h,s:sH}));
-  X.sort((a,b)=>b.q-a.q||a.aba.localeCompare(b.aba)).forEach((x,i)=>[[`⚠ ${x.q}x`,sR],[x.os,sB],[x.fo,sB],[x.end,sB],[x.de,sB],[x.para,sV],[x.tss,sB],[x.aba,sB]].forEach(([v,s2],c)=>f.cells.set((i+1)+","+c,{v,s:s2})));
+  X.sort((a,b)=>b.q-a.q||a.aba.localeCompare(b.aba)).forEach((x,i)=>[[x.q>=2?`⚠ ${x.q}x`:"",x.q>=2?sR:sB],[x.os,sB],[x.fo,sB],[x.end,sB],[x.de,sB],[x.para,sV],[x.tss,sB],[x.aba,sB]].forEach(([v,s2],c)=>f.cells.set((i+1)+","+c,{v,s:s2})));
   f.filter=`A1:H${X.length+1}`;
   for(const x of X)S.trat[x.os]={texto:x.para,em:Date.now(),por:"Reincidência (planilha)"};
   baixarBlob(gerarXlsx(L,[f]),`REINCIDENCIAS SENDO EXECUTADAS ${dm(hojeLocal()).replace("/","-")}.xlsx`);agendarSalvar();aplicar();rsMsgT(`Excel baixado com ${X.length} linhas alteradas.`);};
