@@ -384,6 +384,8 @@ body{font-size:15px}
 .ai b{font-family:var(--f-display);font-size:28px;font-weight:600;color:var(--c);white-space:nowrap}
 .ai.forte{border:0;color:#fff;padding:14px 16px;box-shadow:0 4px 14px rgba(0,0,0,.12)}
 .ai.forte.f31{background:linear-gradient(110deg,#B02A20,#D9473B)}.tag.bxa{background:#FFF33B;color:#3A3300}.tag.osa{background:#DCEBFA;color:#0B4F8A}
+.dbsw{display:inline-flex;gap:4px;background:#E8EEF4;border-radius:12px;padding:4px;margin:0 0 14px;flex-wrap:wrap}.dbsw button{all:unset;cursor:pointer;padding:9px 16px;border-radius:9px;font-weight:700;font-size:14px;color:#3E5163}.dbsw button[aria-pressed="true"]{background:#0B2545;color:#fff}.dbsw button:hover:not([aria-pressed="true"]){background:#fff}
+#rsT tr.dbno td{color:#7A8794}#rsT td small{font-size:12px}.re-x{display:inline-block;background:#C2362B;color:#fff;font-weight:800;border-radius:6px;padding:1px 7px;font-size:12px}
 .dbw .czup{grid-template-columns:minmax(0,1fr)}#dbT tr.dbno td{color:#7A8794}#dbT td small{font-size:12px}
 .tag.rein{background:#C2362B;color:#fff;font-weight:800;animation:rePulse 2s ease-in-out infinite}@keyframes rePulse{50%{box-shadow:0 0 0 3px rgba(194,54,43,.25)}}
 .re-open{all:unset;box-sizing:border-box;width:100%;display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;margin:6px 0 12px;cursor:pointer;border-radius:12px;padding:8px 6px}.re-open:hover{background:#F2F8FB}.re-open:focus-visible{outline:2px solid #00639A}
@@ -743,6 +745,8 @@ body{background:#E8EEF7}
     </div>
   </section>
   <section id="v-db" class="view" hidden>
+    <div class="dbsw" role="tablist"><button type="button" id="dbSw1" aria-pressed="true">DATABRICKS na planilha</button><button type="button" id="dbSw2" aria-pressed="false">Reincidências sendo executadas</button></div>
+    <div id="dbP1">
     <article class="card dbw"><header class="ch"><div><h3>Escrever “DATABRICKS” na planilha de trabalho</h3><p>Suba a planilha que a equipe está trabalhando. O painel confere na carteira cada OS citada no Status e, onde a OS está <b>aberta e aguardando execução</b>, escreve <b>DATABRICKS - OS número - serviço</b>. Depois é só baixar a planilha pronta: ela sai com o mesmo nome do arquivo que você subiu.</p></div><button type="button" id="dbZerar">Zerar</button></header>
       <div class="czup"><label class="czslot" for="dbArq"><b>Planilha de trabalho (.xlsx)</b><small id="dbNome">clique para escolher</small><input type="file" id="dbArq" accept=".xlsx" hidden></label></div>
       <div class="row" style="margin-top:12px"><button type="button" class="primary" id="dbOk" disabled>Conferir e escrever</button><span class="msg" id="dbMsg"></span></div>
@@ -750,6 +754,17 @@ body{background:#E8EEF7}
     <div id="dbRes" hidden>
       <div class="bxk" id="dbK"></div>
       <article class="card"><header class="ch"><div><h3>O que vai ser escrito</h3><p id="dbNota"></p></div><button type="button" class="primary" id="dbBaixar">⬇ Baixar planilha pronta</button></header><div class="scroll"><table class="bxt" id="dbT"></table></div></article>
+    </div>
+    </div>
+    <div id="dbP2" hidden>
+    <article class="card dbw"><header class="ch"><div><h3>Reincidências com OS aberta → “SENDO EXECUTADO NA OS”</h3><p>Suba a planilha de trabalho. O painel pega as linhas que são <b>reincidência</b> (coluna Reincidência, ou Qtd OS 2 ou mais no Databricks), confere na carteira a OS citada no Status e, onde a OS está <b>aberta</b>, troca o Status para <b>SENDO EXECUTADO NA OS número - serviço</b>. Depois você baixa um Excel <b>só com as linhas alteradas</b>.</p></div><button type="button" id="rsZerar">Zerar</button></header>
+      <div class="czup"><label class="czslot" for="rsArq"><b>Planilha de trabalho (.xlsx)</b><small id="rsNome">clique para escolher</small><input type="file" id="rsArq" accept=".xlsx" hidden></label></div>
+      <div class="row" style="margin-top:12px"><button type="button" class="primary" id="rsOk" disabled>Conferir</button><span class="msg" id="rsMsg"></span></div>
+    </article>
+    <div id="rsRes" hidden>
+      <div class="bxk" id="rsK"></div>
+      <article class="card"><header class="ch"><div><h3>Linhas alteradas</h3><p id="rsNota"></p></div><button type="button" class="primary" id="rsBaixar">⬇ Baixar só as alteradas (Excel)</button></header><div class="scroll"><table class="bxt" id="rsT"></table></div></article>
+    </div>
     </div>
   </section>
   <section id="v-bx" class="view" hidden>
@@ -1527,6 +1542,53 @@ $("dbBaixar").onclick=()=>{if(!DBW)return;const td=new TextDecoder(),te=new Text
   {const i=files.findIndex(f=>f[0]==="[Content_Types].xml");if(i>=0)files[i]=[files[i][0],te.encode(td.decode(files[i][1]).replace(/<Override[^>]*calcChain[^>]*\/>/,""))];}
   {const i=files.findIndex(f=>f[0]==="xl/_rels/workbook.xml.rels");if(i>=0)files[i]=[files[i][0],te.encode(td.decode(files[i][1]).replace(/<Relationship[^>]*calcChain[^>]*\/>/,""))];}
   baixarBlob(zipStore(files),DBW.nome);agendarSalvar();aplicar();dbMsgT("Planilha baixada. As tratativas também foram atualizadas no painel.");};
+
+/* ================= reincidências com OS aberta → SENDO EXECUTADO (só Fernanda) ================= */
+$("dbSw1").onclick=()=>{$("dbP1").hidden=false;$("dbP2").hidden=true;$("dbSw1").setAttribute("aria-pressed","true");$("dbSw2").setAttribute("aria-pressed","false");};
+$("dbSw2").onclick=()=>{$("dbP1").hidden=true;$("dbP2").hidden=false;$("dbSw1").setAttribute("aria-pressed","false");$("dbSw2").setAttribute("aria-pressed","true");};
+let RSW=null,rsArqF=null;
+const rsMsgT=(t,err)=>{$("rsMsg").textContent=t||"";$("rsMsg").className="msg"+(err?" err":"");};
+// todas as OS citadas no texto (inclui vistoria; ignora EX OS)
+const osDoTexto=t=>{const u=U(t||"").replace(/\bEX[\s.-]*OS\s*[:.Nº°-]*\s*\d{6,}/g," ");return [...new Set([...u.matchAll(/(?:^|[^A-Z])OS\s*[:.Nº°-]*\s*(\d{6,})/g)].map(m=>key(m[1])))];};
+const servDoTexto=(t,n)=>{const m=String(t||"").match(new RegExp("0*"+n+"\\s*[-–:]?\\s*(.*)$"));return m?clean(m[1].split(/\s\/\s/)[0]):"";};
+$("rsArq").onchange=e=>{rsArqF=e.target.files[0]||null;$("rsNome").textContent=rsArqF?"✔ "+rsArqF.name:"clique para escolher";$("rsArq").closest(".czslot").classList.toggle("ok",!!rsArqF);$("rsOk").disabled=!rsArqF;rsMsgT("");};
+$("rsZerar").onclick=()=>{RSW=null;rsArqF=null;$("rsArq").value="";$("rsNome").textContent="clique para escolher";$("rsArq").closest(".czslot").classList.remove("ok");$("rsOk").disabled=true;$("rsRes").hidden=true;rsMsgT("");};
+$("rsOk").onclick=async()=>{if(!rsArqF)return;$("rsOk").disabled=true;rsMsgT("Lendo a planilha…");
+  try{const buf=await rsArqF.arrayBuffer();const wb=await abrirXlsx(buf);
+    // reincidência pelo Databricks do dia (Qtd OS ≥ 2), por OS e por fornecimento
+    const dU=Object.keys(S.linhas||{}).sort().pop();const qOS=new Map(),qF=new Map();for(const r of (dU?S.linhas[dU]:[])||[]){const q=reQn(r);if(q>=2){const o=key(r[I.os]),f=key(r[I.forn]);if(o)qOS.set(o,Math.max(q,qOS.get(o)||0));if(f)qF.set(f,Math.max(q,qF.get(f)||0));}}
+    const cands=[];let achou=0;
+    for(const nome of wb.nomes){if(/^ONTEM/.test(U(nome).trim()))continue;const g=await wb.ler(nome);if(!g)continue;
+      const hi=g.findIndex((r,i)=>i<30&&r&&r.some(c=>U(clean(c))==="OS")&&r.some(c=>U(clean(c))==="STATUS"));if(hi<0)continue;achou++;
+      const h=g[hi].map(c=>U(clean(c)));const iT=h.indexOf("STATUS"),iOS=h.indexOf("OS"),iE=h.findIndex(c=>/^ENDERECO/.test(c)),iF=h.findIndex(c=>/^FORNECIMENTO/.test(c)),iR=h.findIndex(c=>/REINCID/.test(c)),iTs=h.findIndex(c=>/TSS/.test(c));const am=g.amarelo||new Set();
+      g.forEach((r,i)=>{if(i<=hi||!r||am.has(i))return;const t=clean(r[iT]);if(!t)return;const ns=osDoTexto(t);if(!ns.length)return;
+        const os=key(r[iOS]),fo=iF>=0?key(r[iF]):"";let q=0;
+        if(iR>=0){const v=clean(r[iR]);const m=v.match(/(\d+)/);if(v)q=m?Number(m[1]):2;}
+        if(!q)q=qOS.get(os)||(fo?qF.get(fo):0)||0;
+        if(q<2)return;
+        cands.push({aba:nome,ri:i,os,fo,end:iE>=0?clean(String(r[iE]??"").replace(/\.0{6,}/,"")):"",tss:iTs>=0?clean(r[iTs]):"",q,de:t,ns});});}
+    if(!achou)throw new Error("não achei nenhuma aba com as colunas OS e Status");
+    const nums=[...new Set(cands.flatMap(x=>x.ns))];rsMsgT(`Conferindo ${nums.size||nums.length} OS na carteira…`);const info={};let dc="";
+    for(let i=0;i<nums.length;i+=400){const r=await api("POST",{itens:nums.slice(i,i+400).map(os=>({os,end:""}))},"","baixas");if(!r||!r.carteira)throw new Error("a carteira ainda não está publicada pelo painel da Carteira de Serviços");dc=r.carteira.dc||dc;
+      for(const n of nums.slice(i,i+400)){const X=(r.res[n]&&r.res[n].os)||[];const ab=X.find(o=>o.fonte==="ca")||X.find(o=>o.fonte==="ac");info[n]=ab?{ab:true,tss:semAc(ab.tss||"")}:{ab:false,st:X.some(o=>o.fonte==="ex"&&o.conta)?"executada":X.some(o=>o.fonte==="ex")?"baixada sem execução":"não está na carteira"};}}
+    const linhas=cands.map(x=>{const abertas=x.ns.filter(n=>info[n]&&info[n].ab);const para=abertas.length?"SENDO EXECUTADO NA OS "+abertas.map(n=>`${n}${(info[n].tss||servDoTexto(x.de,n))?" - "+U(info[n].tss||servDoTexto(x.de,n)):""}`).join(" / "):null;
+      return Object.assign(x,{para,ok:!!para&&U(para)!==U(x.de),sit:para?"":x.ns.map(n=>info[n]?info[n].st:"").filter(Boolean).join(" / ")});});
+    RSW={nome:rsArqF.name,linhas,dc};rsRender();rsMsgT(`Pronto: ${linhas.filter(x=>x.ok).length} linhas alteradas.`);}
+  catch(err){rsMsgT("Não consegui: "+err.message,true);}finally{$("rsOk").disabled=!rsArqF;}};
+function rsRender(){const tem=!!RSW;$("rsRes").hidden=!tem;if(!tem)return;const L=RSW.linhas;const nOk=L.filter(x=>x.ok).length,nJa=L.filter(x=>x.para&&!x.ok).length,nNao=L.filter(x=>!x.para).length;
+  $("rsK").innerHTML=[["Alteradas para SENDO EXECUTADO",nOk,"#0B4F8A"],["Já estavam assim",nJa,"#23824F"],["OS não está aberta (ficam como estão)",nNao,"#6B7785"]].map(([l,v,c])=>`<div style="--c:${c}"><small>${l}</small><b>${nf(v)}</b></div>`).join("");
+  $("rsNota").textContent=`${RSW.nome} · carteira de ${dm(RSW.dc)} · só reincidências · linhas em amarelo (baixadas) ficam de fora`;
+  const ord=L.slice().sort((a,b)=>(b.ok-a.ok)||(!!b.para-!!a.para)||(b.q-a.q));
+  $("rsT").innerHTML=`<thead><tr><th>Reincid.</th><th>Aba</th><th>OS</th><th>Endereço</th><th>Status antes</th><th>Status novo</th></tr></thead><tbody>`+ord.map(x=>`<tr class="${x.ok?"":"dbno"}"><td><span class="re-x">⚠ ${nf(x.q)}x</span></td><td>${esc(x.aba)}</td><td class="mono">${esc(x.os)}</td><td>${esc(x.end)}</td><td><small>${esc(x.de)}</small></td><td>${x.ok?`<b style="color:#0B4F8A">${esc(x.para)}</b>`:x.para?'<span class="note">já está assim</span>':`<span class="note">fica igual · ${esc(x.sit||"")}</span>`}</td></tr>`).join("")+"</tbody>";}
+$("rsBaixar").onclick=()=>{if(!RSW)return;const X=RSW.linhas.filter(x=>x.ok);if(!X.length){rsMsgT("Nenhuma linha para alterar.",true);return;}
+  const L=novoLivro(),st=L.st;const NAVY="16365C";
+  const sH=st({f:{b:true,sz:11,c:"FFFFFF"},fill:NAVY,h:"left",v:"center",bd:"FFFFFF"}),sB=st({f:{sz:11},bd:"D9E1EA",v:"center"}),sR=st({f:{b:true,sz:11,c:"FFFFFF"},fill:"C0392B",h:"center",v:"center",bd:"D9E1EA"}),sV=st({f:{b:true,sz:11,c:"000000"},fill:"92D050",bd:"D9E1EA",v:"center"});
+  const f=folha("Alteradas",{widths:[12,18,16,50,48,62,30,22],heights:{0:22},freeze:"A2",tab:"92D050"});
+  ["Reincidência","OS","Fornecimento","Endereço OS","Status antes","Status novo","Serviço (TSS)","Aba"].forEach((h,c)=>f.cells.set("0,"+c,{v:h,s:sH}));
+  X.sort((a,b)=>b.q-a.q||a.aba.localeCompare(b.aba)).forEach((x,i)=>[[`⚠ ${x.q}x`,sR],[x.os,sB],[x.fo,sB],[x.end,sB],[x.de,sB],[x.para,sV],[x.tss,sB],[x.aba,sB]].forEach(([v,s2],c)=>f.cells.set((i+1)+","+c,{v,s:s2})));
+  f.filter=`A1:H${X.length+1}`;
+  for(const x of X)S.trat[x.os]={texto:x.para,em:Date.now(),por:"Reincidência (planilha)"};
+  baixarBlob(gerarXlsx(L,[f]),`REINCIDENCIAS SENDO EXECUTADAS ${dm(hojeLocal()).replace("/","-")}.xlsx`);agendarSalvar();aplicar();rsMsgT(`Excel baixado com ${X.length} linhas alteradas.`);};
 
 /* ================= baixas indevidas (só Fernanda) ================= */
 let BX=null;
