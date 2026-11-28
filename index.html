@@ -757,7 +757,7 @@ body{background:#E8EEF7}
     </div>
     </div>
     <div id="dbP2" hidden>
-    <article class="card dbw"><header class="ch"><div><h3>Reincidências com OS aberta → “SENDO EXECUTADO NA OS”</h3><p>Suba a planilha de trabalho. O painel pega as linhas que são <b>reincidência</b> (coluna Reincidência, ou Qtd OS 2 ou mais no Databricks), confere na carteira a OS citada no Status e, onde a OS está <b>aberta</b>, troca o Status para <b>SENDO EXECUTADO NA OS número - serviço</b>. Depois você baixa um Excel <b>só com as linhas alteradas</b>.</p></div><button type="button" id="rsZerar">Zerar</button></header>
+    <article class="card dbw"><header class="ch"><div><h3>Reincidências com OS aberta → “SENDO EXECUTADO NA OS”</h3><p>Suba a planilha de trabalho. O painel pega as linhas que são <b>reincidência</b> (coluna Reincidência, ou Qtd OS 2 ou mais no Databricks), e em todas que têm <b>OS no Status</b> troca o Status para <b>SENDO EXECUTADO NA OS número - serviço</b>. Depois você baixa um Excel <b>só com as linhas alteradas</b>.</p></div><button type="button" id="rsZerar">Zerar</button></header>
       <div class="czup"><label class="czslot" for="rsArq"><b>Planilha de trabalho (.xlsx)</b><small id="rsNome">clique para escolher</small><input type="file" id="rsArq" accept=".xlsx" hidden></label></div>
       <div class="row" style="margin-top:12px"><button type="button" class="primary" id="rsOk" disabled>Conferir</button><span class="msg" id="rsMsg"></span></div>
     </article>
@@ -1574,15 +1574,15 @@ $("rsOk").onclick=async()=>{if(!rsArqF)return;$("rsOk").disabled=true;rsMsgT("Le
         cands.push({aba:nome,ri:i,os,fo,end:iE>=0?clean(String(r[iE]??"").replace(/\.0{6,}/,"")):"",tss:iTs>=0?clean(r[iTs]):"",q,de:t,ns});});}
     if(!achou)throw new Error("não achei nenhuma aba com as colunas OS e Status");
     const nums=[...new Set(cands.flatMap(x=>x.ns))];rsMsgT(`Conferindo ${nums.size||nums.length} OS na carteira…`);const info={};let dc="";
-    for(let i=0;i<nums.length;i+=400){const r=await api("POST",{itens:nums.slice(i,i+400).map(os=>({os,end:""}))},"","baixas");if(!r||!r.carteira)throw new Error("a carteira ainda não está publicada pelo painel da Carteira de Serviços");dc=r.carteira.dc||dc;
-      for(const n of nums.slice(i,i+400)){const X=(r.res[n]&&r.res[n].os)||[];const ab=X.find(o=>o.fonte==="ca")||X.find(o=>o.fonte==="ac");info[n]=ab?{ab:true,tss:semAc(ab.tss||"")}:{ab:false,st:X.some(o=>o.fonte==="ex"&&o.conta)?"executada":X.some(o=>o.fonte==="ex")?"baixada sem execução":"não está na carteira"};}}
-    const linhas=cands.map(x=>{const abertas=x.ns.filter(n=>info[n]&&info[n].ab);const para=abertas.length?"SENDO EXECUTADO NA OS "+abertas.map(n=>`${n}${(info[n].tss||servDoTexto(x.de,n))?" - "+U(info[n].tss||servDoTexto(x.de,n)):""}`).join(" / "):null;
+    for(let i=0;i<nums.length;i+=400){let r=null;try{r=await api("POST",{itens:nums.slice(i,i+400).map(os=>({os,end:""}))},"","baixas");}catch(e){}if(!r||!r.carteira){for(const n of nums.slice(i,i+400))info[n]={ab:false,tss:""};continue;}dc=r.carteira.dc||dc;
+      for(const n of nums.slice(i,i+400)){const X=(r.res[n]&&r.res[n].os)||[];const ab=X.find(o=>o.fonte==="ca")||X.find(o=>o.fonte==="ac");info[n]=ab?{ab:true,tss:semAc(ab.tss||"")}:{ab:false,tss:semAc((X.find(o=>o.tss)||{}).tss||""),st:X.some(o=>o.fonte==="ex"&&o.conta)?"executada":X.some(o=>o.fonte==="ex")?"baixada sem execução":"não está na carteira"};}}
+    const linhas=cands.map(x=>{const abertas=x.ns;const para=abertas.length?"SENDO EXECUTADO NA OS "+abertas.map(n=>`${n}${((info[n]&&info[n].tss)||servDoTexto(x.de,n))?" - "+U((info[n]&&info[n].tss)||servDoTexto(x.de,n)):""}`).join(" / "):null;
       return Object.assign(x,{para,ok:!!para&&U(para)!==U(x.de),sit:para?"":x.ns.map(n=>info[n]?info[n].st:"").filter(Boolean).join(" / ")});});
     RSW={nome:rsArqF.name,linhas,dc};rsRender();rsMsgT(`Pronto: ${linhas.filter(x=>x.ok).length} linhas alteradas.`);}
   catch(err){rsMsgT("Não consegui: "+err.message,true);}finally{$("rsOk").disabled=!rsArqF;}};
 function rsRender(){const tem=!!RSW;$("rsRes").hidden=!tem;if(!tem)return;const L=RSW.linhas;const nOk=L.filter(x=>x.ok).length,nJa=L.filter(x=>x.para&&!x.ok).length,nNao=L.filter(x=>!x.para).length;
-  $("rsK").innerHTML=[["Alteradas para SENDO EXECUTADO",nOk,"#0B4F8A"],["Já estavam assim",nJa,"#23824F"],["OS não está aberta (ficam como estão)",nNao,"#6B7785"]].map(([l,v,c])=>`<div style="--c:${c}"><small>${l}</small><b>${nf(v)}</b></div>`).join("");
-  $("rsNota").textContent=`${RSW.nome} · carteira de ${dm(RSW.dc)} · só reincidências · linhas em amarelo forte ficam como estão`;
+  $("rsK").innerHTML=[["Alteradas para SENDO EXECUTADO",nOk,"#0B4F8A"],["Já estavam assim",nJa,"#23824F"],["Sem OS no Status",nNao,"#6B7785"]].map(([l,v,c])=>`<div style="--c:${c}"><small>${l}</small><b>${nf(v)}</b></div>`).join("");
+  $("rsNota").textContent=`${RSW.nome}${RSW.dc?" · carteira de "+dm(RSW.dc):""} · só reincidências com OS no Status · linhas em amarelo forte ficam como estão`;
   const ord=L.slice().sort((a,b)=>(b.ok-a.ok)||(!!b.para-!!a.para)||(b.q-a.q));
   $("rsT").innerHTML=`<thead><tr><th>Reincid.</th><th>Aba</th><th>OS</th><th>Endereço</th><th>Status antes</th><th>Status novo</th></tr></thead><tbody>`+ord.map(x=>`<tr class="${x.ok?"":"dbno"}"><td><span class="re-x">⚠ ${nf(x.q)}x</span></td><td>${esc(x.aba)}</td><td class="mono">${esc(x.os)}</td><td>${esc(x.end)}</td><td><small>${esc(x.de)}</small></td><td>${x.ok?`<b style="color:#0B4F8A">${esc(x.para)}</b>`:x.para?'<span class="note">já está assim</span>':`<span class="note">fica igual · ${esc(x.sit||"")}</span>`}</td></tr>`).join("")+"</tbody>";}
 $("rsBaixar").onclick=()=>{if(!RSW)return;const X=RSW.linhas.filter(x=>x.ok);if(!X.length){rsMsgT("Nenhuma linha para alterar.",true);return;}
