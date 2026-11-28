@@ -1609,7 +1609,7 @@ $("rsBaixar").onclick=()=>{if(!RSW)return;const X=RSW.linhas.filter(x=>x.ok);if(
   const sH=st({f:{b:true,sz:11,c:"FFFFFF"},fill:NAVY,h:"left",v:"center",bd:"FFFFFF"}),sB=st({f:{sz:11},bd:"D9E1EA",v:"center"}),sR=st({f:{b:true,sz:11,c:"FFFFFF"},fill:"C0392B",h:"center",v:"center",bd:"D9E1EA"}),sV=st({f:{b:true,sz:11,c:"000000"},fill:"92D050",bd:"D9E1EA",v:"center"});
   const f=folha("Alteradas",{widths:[12,18,16,50,48,62,30,22],heights:{0:22},freeze:"A2",tab:"92D050"});
   ["Reincidência","OS","Fornecimento","Endereço OS","Status antes","Status novo","Serviço (TSS)","Aba"].forEach((h,c)=>f.cells.set("0,"+c,{v:h,s:sH}));
-  X.sort((a,b)=>b.q-a.q||a.aba.localeCompare(b.aba)).forEach((x,i)=>[[x.q>=2?`⚠ ${x.q}x`:"",x.q>=2?sR:sB],[x.os,sB],[x.fo,sB],[x.end,sB],[x.de,sB],[x.para,sV],[x.tss,sB],[x.aba,sB]].forEach(([v,s2],c)=>f.cells.set((i+1)+","+c,{v,s:s2})));
+  X.sort((a,b)=>b.q-a.q||a.aba.localeCompare(b.aba)).forEach((x,i)=>[[x.q>=2?`⚠ ${x.q}x`:"",x.q>=2?sR:sB],[txN(x.os),sB],[txN(x.fo),sB],[x.end,sB],[x.de,sB],[x.para,sV],[x.tss,sB],[x.aba,sB]].forEach(([v,s2],c)=>f.cells.set((i+1)+","+c,{v,s:s2})));
   f.filter=`A1:H${X.length+1}`;
   for(const x of X)S.trat[x.os]={texto:x.para,em:Date.now(),por:"Reincidência (planilha)"};
   baixarBlob(gerarXlsx(L,[f]),`REINCIDENCIAS SENDO EXECUTADAS ${dm(hojeLocal()).replace("/","-")}.xlsx`);agendarSalvar();aplicar();rsMsgT(`Excel baixado com ${X.length} linhas alteradas.`);};
@@ -1870,6 +1870,8 @@ $("upSalvar").onclick=()=>{
 
 /* ================= Excel ================= */
 function cellRef(ref){const m=ref.match(/^([A-Z]+)(\d+)$/);let c=0;for(const ch of m[1])c=c*26+ch.charCodeAt(0)-64;return [Number(m[2])-1,c-1];}
+// número longo (fornecimento, PDE, OS) vai como texto, com todos os dígitos
+const txN=v=>v==null||v===""?"":typeof v==="number"?v.toFixed(0):String(v).replace(/\.0+$/,"");
 function folha(name,o){const cells=new Map();const put=(ref,v,s)=>{const [r,c]=cellRef(ref);cells.set(r+","+c,{v,s});};return Object.assign({name,cells,put},o||{});}
 $("baixar").onclick=()=>{
   if(!hoje){msg("Ainda não há base carregada para exportar.");return;}
@@ -1894,7 +1896,7 @@ $("baixar").onclick=()=>{
     const f=folha(nome,{widths:W,heights:{0:20.25},freeze:"A2",tab});
     HEAD.forEach((h,c)=>f.cells.set("0,"+c,{v:h,s:sHead}));
     lista.forEach((x,i)=>{const r=x.r,row=i+1;const cat=x.cat||catFrom(catBase(r),x.t||"");const rq=reQn(r),ehRe=rq>=2;const sb=sCat(cat),sd=sCat(cat,true);
-      const vals=[r[I.forn],r[I.pde],x.t,r[I.end],r[I.fam],r[I.tss],r[I.st],r[I.mun],r[I.reg],r[I.atc],r[I.atp],dt(r[I.data]),Number(r[I.dias])||r[I.dias],r[I.faixa],r[I.mne],r[I.nota],r[I.baixa],r[I.inic],Number(r[I.qtd])||r[I.qtd],r[I.os],cat,poloNome(x.polo),x.dupOS?"OS REPETIDA":x.dupF?"FORNECIMENTO REPETIDO":x.dupE?"MESMO ENDEREÇO":"",x.rede==="tratada"?"JÁ TRATADA ONTEM":x.rede==="semtrat"?"SEM TRATATIVA ONTEM":x.rede==="nova"?"ENTROU HOJE":""];const vcx=!!VCX[x.os];
+      const vals=[txN(r[I.forn]),txN(r[I.pde]),x.t,r[I.end],r[I.fam],r[I.tss],r[I.st],r[I.mun],r[I.reg],r[I.atc],r[I.atp],dt(r[I.data]),Number(r[I.dias])||r[I.dias],r[I.faixa],r[I.mne],r[I.nota],r[I.baixa],r[I.inic],Number(r[I.qtd])||r[I.qtd],txN(r[I.os]),cat,poloNome(x.polo),x.dupOS?"OS REPETIDA":x.dupF?"FORNECIMENTO REPETIDO":x.dupE?"MESMO ENDEREÇO":"",x.rede==="tratada"?"JÁ TRATADA ONTEM":x.rede==="semtrat"?"SEM TRATATIVA ONTEM":x.rede==="nova"?"ENTROU HOJE":""];const vcx=!!VCX[x.os];
       const al=x.dupOS?sAl.r:x.dupF?sAl.a:x.dupE?sAl.v:sb;
       const sts=vals.map((v,c)=>(c===2&&vcx)?sVcT:c===11?sd:c===20?sCatB(cat):c===22?al:sb);
       vals.splice(2,0,ehRe?"⚠ "+rq+"x":"");sts.splice(2,0,ehRe?sReB:sb);
@@ -1939,7 +1941,7 @@ $("baixar").onclick=()=>{
   {const dup=D.filter(x=>x.grp!=null).sort((a,b)=>(b.grpN-a.grpN)||(a.grp-b.grp));if(dup.length)sheets.push(abaDados("Duplicidades",dup,"8B5CF6"));}
   if(hoje.cruz&&hoje.cruz.saidas.length){const f=folha("Saíram",{widths:[18,20,50,60,40,10,12,14],heights:{0:20.25},freeze:"A2",tab:"6B7785"});
     ["OS","Fornecimento","Tratativa registrada","Endereço OS","Serviço (TSS)","Dias Pendente","Faixa","Polo"].forEach((h,c)=>f.cells.set("0,"+c,{v:h,s:sHead}));
-    hoje.cruz.saidas.forEach((x,i)=>[x[8]||x[0],x[7],x[1],x[2],x[3],x[4],x[5],poloNome(x[6])].forEach((v,c)=>f.cells.set((i+1)+","+c,{v,s:sBody})));
+    hoje.cruz.saidas.forEach((x,i)=>[txN(x[8]||x[0]),txN(x[7]),x[1],x[2],x[3],x[4],x[5],poloNome(x[6])].forEach((v,c)=>f.cells.set((i+1)+","+c,{v,s:sBody})));
     f.filter=`A1:H${hoje.cruz.saidas.length+1}`;sheets.push(f);}
   // ONTEM (base anterior completa, quando disponível)
   if(ontem&&S.linhas[ontem.data]){const LO=S.linhas[ontem.data].map((r,i)=>({r,i,t:trat(key(r[I.os])),polo:poloDe(r),dupOS:false,dupF:false}));sheets.push(abaDados("ONTEM",LO));}
