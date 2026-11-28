@@ -819,7 +819,12 @@ async function abrirXlsx(buf){
   async function strings(){if(ss)return ss;ss=[];const x=await get("xl/sharedStrings.xml");if(x)for(const si of tags(xmlp(x),"si"))ss.push(tags(si,"t").map(t=>t.textContent).join(""));return ss;}
   let amS=null;
   async function amarelos(){if(amS)return amS;amS=new Set();try{const x=await get("xl/styles.xml");if(!x)return amS;const st=xmlp(x);
-    const IDX={5:1,13:1,43:1};const am=c=>{if(!c)return false;const rgb=c.getAttribute("rgb");if(rgb){const h=rgb.slice(-6);const R=parseInt(h.slice(0,2),16),G=parseInt(h.slice(2,4),16),B=parseInt(h.slice(4,6),16);return R>=0xE6&&G>=0xD8&&B<=0x70;}const ix=c.getAttribute("indexed");return ix!=null&&!!IDX[ix];};
+    const IDX={5:1,13:1,43:1,51:1};let tema=[];try{const tx=await get("xl/theme/theme1.xml");if(tx){const cs=tags(xmlp(tx),"clrScheme")[0];if(cs)tema=["lt1","dk1","lt2","dk2","accent1","accent2","accent3","accent4","accent5","accent6"].map(n=>{const el=tags(cs,n)[0];const c=el&&el.firstElementChild;return c?(c.getAttribute("val")||c.getAttribute("lastClr")):null;});}}catch(e){}
+    // amarelo forte (amarelo puro, ouro, mostarda): vermelho e verde altos, azul baixo — amarelo claro/pastel não conta
+    const forte=(R,G,B)=>R>=0xC8&&G>=0xA8&&B<=0x80&&R-B>=0x90&&Math.abs(R-G)<=0x50;
+    const am=c=>{if(!c)return false;let h=c.getAttribute("rgb");h=h?h.slice(-6):(c.getAttribute("theme")!=null?tema[Number(c.getAttribute("theme"))]:null);
+      if(h){let [R,G,B]=[0,2,4].map(i=>parseInt(h.slice(i,i+2),16));const t=Number(c.getAttribute("tint")||0);if(t){const f=v=>t<0?v*(1+t):v+(255-v)*t;[R,G,B]=[f(R),f(G),f(B)];}return forte(R,G,B);}
+      const ix=c.getAttribute("indexed");return ix!=null&&!!IDX[ix];};
     const fillsEl=tags(st,"fills")[0];const fills=fillsEl?tags(fillsEl,"fill").map(f=>{const pf=tags(f,"patternFill")[0];if(!pf||(pf.getAttribute("patternType")||"none")==="none")return false;return am(tags(pf,"fgColor")[0]);}):[];
     const xfsEl=tags(st,"cellXfs")[0];if(xfsEl)tags(xfsEl,"xf").forEach((xf,i)=>{if(fills[Number(xf.getAttribute("fillId")||0)])amS.add(i);});}catch(e){}return amS;}
   async function ler(nome){
@@ -1577,7 +1582,7 @@ $("rsOk").onclick=async()=>{if(!rsArqF)return;$("rsOk").disabled=true;rsMsgT("Le
   catch(err){rsMsgT("Não consegui: "+err.message,true);}finally{$("rsOk").disabled=!rsArqF;}};
 function rsRender(){const tem=!!RSW;$("rsRes").hidden=!tem;if(!tem)return;const L=RSW.linhas;const nOk=L.filter(x=>x.ok).length,nJa=L.filter(x=>x.para&&!x.ok).length,nNao=L.filter(x=>!x.para).length;
   $("rsK").innerHTML=[["Alteradas para SENDO EXECUTADO",nOk,"#0B4F8A"],["Já estavam assim",nJa,"#23824F"],["OS não está aberta (ficam como estão)",nNao,"#6B7785"]].map(([l,v,c])=>`<div style="--c:${c}"><small>${l}</small><b>${nf(v)}</b></div>`).join("");
-  $("rsNota").textContent=`${RSW.nome} · carteira de ${dm(RSW.dc)} · só reincidências · linhas em amarelo (baixadas) ficam de fora`;
+  $("rsNota").textContent=`${RSW.nome} · carteira de ${dm(RSW.dc)} · só reincidências · linhas em amarelo forte ficam como estão`;
   const ord=L.slice().sort((a,b)=>(b.ok-a.ok)||(!!b.para-!!a.para)||(b.q-a.q));
   $("rsT").innerHTML=`<thead><tr><th>Reincid.</th><th>Aba</th><th>OS</th><th>Endereço</th><th>Status antes</th><th>Status novo</th></tr></thead><tbody>`+ord.map(x=>`<tr class="${x.ok?"":"dbno"}"><td><span class="re-x">⚠ ${nf(x.q)}x</span></td><td>${esc(x.aba)}</td><td class="mono">${esc(x.os)}</td><td>${esc(x.end)}</td><td><small>${esc(x.de)}</small></td><td>${x.ok?`<b style="color:#0B4F8A">${esc(x.para)}</b>`:x.para?'<span class="note">já está assim</span>':`<span class="note">fica igual · ${esc(x.sit||"")}</span>`}</td></tr>`).join("")+"</tbody>";}
 $("rsBaixar").onclick=()=>{if(!RSW)return;const X=RSW.linhas.filter(x=>x.ok);if(!X.length){rsMsgT("Nenhuma linha para alterar.",true);return;}
