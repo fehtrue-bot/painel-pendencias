@@ -1511,8 +1511,10 @@ function dbRender(){const tem=!!DBW;$("dbRes").hidden=!tem;if(!tem)return;const 
   $("dbK").innerHTML=[["Vão receber DATABRICKS",nOk,"#0B4F8A"],["Já estavam escritas",nJa,"#23824F"],["OS não aguardando (ficam como estão)",nNao,"#6B7785"]].map(([l,v,c])=>`<div style="--c:${c}"><small>${l}</small><b>${nf(v)}</b></div>`).join("");
   $("dbNota").textContent=`${DBW.nome} · carteira de ${dm(DBW.dc)} · as linhas em amarelo (baixadas) não são mexidas`;
   const ord=L.slice().sort((a,b)=>(b.ok-a.ok)||(!!b.para-!!a.para));
-  $("dbT").innerHTML=`<thead><tr><th>Aba</th><th>OS</th><th>Endereço</th><th>Status antes</th><th>Status depois</th></tr></thead><tbody>`+ord.map(x=>`<tr class="${x.ok?"":"dbno"}"><td>${esc(x.aba)}</td><td class="mono">${esc(x.os)}</td><td>${esc(x.end)}</td><td><small>${esc(x.de)}</small></td><td>${x.ok?`<b style="color:#0B4F8A">${esc(x.para)}</b>`:x.para?'<span class="note">já está assim</span>':`<span class="note">fica igual · ${esc(x.sit||"")}</span>`}</td></tr>`).join("")+"</tbody>";}
-$("dbBaixar").onclick=()=>{if(!DBW)return;const td=new TextDecoder(),te=new TextEncoder();const porAba=new Map();for(const x of DBW.linhas)if(x.ok){if(!porAba.has(x.a))porAba.set(x.a,[]);porAba.get(x.a).push(x);}
+  $("dbT").innerHTML=`<thead><tr><th>Aba</th><th>OS</th><th>Endereço</th><th>Status antes</th><th>Status depois</th></tr></thead><tbody>`+ord.map(x=>`<tr class="${x.ok?"":"dbno"}"><td>${esc(x.aba)}</td><td class="mono">${esc(x.os)}</td><td>${esc(x.end)}</td><td><small>${esc(x.de)}</small></td><td>${x.ok?`<b style="color:#0B4F8A">${esc(x.para)}</b>`:x.para?'<span class="note">já está assim</span>':`<span class="note">fica igual · ${esc(x.sit||"")}${/não está na carteira/.test(x.sit||"")?" · <b style=\"background:#FFF2CC;color:#7A5B00;padding:1px 6px;border-radius:4px\">fica amarelo clarinho</b>":""}</span>`}</td></tr>`).join("")+"</tbody>";}
+$("dbBaixar").onclick=()=>{if(!DBW)return;const td=new TextDecoder(),te=new TextEncoder();const porAba=new Map();const temGeral=DBW.abas.some(a=>/GERAL/.test(U(a.nome)));
+  for(const x of DBW.linhas)x.nc=!x.para&&/não está na carteira/.test(x.sit||"")&&(!temGeral||/GERAL/.test(U(x.aba)));
+  for(const x of DBW.linhas)if(x.ok||x.nc){if(!porAba.has(x.a))porAba.set(x.a,[]);porAba.get(x.a).push(x);}
   const novos=new Map();
   // estilo verde (mesmo tom da planilha): clona o estilo da célula trocando só o preenchimento
   let stDoc=null,verde=null;const xfVerde=new Map();{const e=DBW.ents.find(e=>e[0]==="xl/styles.xml");if(e){stDoc=xmlp(td.decode(e[1]));}}
@@ -1524,6 +1526,18 @@ $("dbBaixar").onclick=()=>{if(!DBW)return;const td=new TextDecoder(),te=new Text
       verde=tags(fills,"fill").length-1;fills.setAttribute("count",String(verde+1));}
     const xfs=tags(stDoc,"cellXfs")[0];if(!xfs)return null;const lista=tags(xfs,"xf");const base=lista[s0]||lista[0];const nx=base.cloneNode(true);nx.setAttribute("fillId",String(verde));nx.setAttribute("applyFill","1");
     xfs.appendChild(nx);const id=lista.length;xfs.setAttribute("count",String(id+1));xfVerde.set(s0,id);return id;};
+  // amarelo clarinho (o que a equipe já usa; senão FFF2CC) para OS que não está na carteira
+  let amar=null;const xfAm=new Map();
+  const estiloAmarelo=s0=>{if(!stDoc)return null;if(xfAm.has(s0))return xfAm.get(s0);const SN=stDoc.documentElement.namespaceURI;
+    if(amar==null){try{const fills=tags(tags(stDoc,"fills")[0],"fill");const xfs=tags(tags(stDoc,"cellXfs")[0],"xf");const cont=new Map();
+      const eAm=fid=>{const pf=fills[fid]&&tags(fills[fid],"patternFill")[0];if(!pf||(pf.getAttribute("patternType")||"none")==="none")return false;const fg=tags(pf,"fgColor")[0];const h=fg&&fg.getAttribute("rgb");if(!h)return false;const [r,g,b]=[0,2,4].map(i=>parseInt(h.slice(-6).slice(i,i+2),16));return r>=0xF0&&g>=0xE0&&r-g<=0x10&&b>=0x99&&g-b>=0x20;};
+      for(const a of DBW.abas){const ent=DBW.ents.find(e=>e[0]===a.path);if(!ent)continue;const doc=xmlp(td.decode(ent[1]));const col=colName(a.iT);
+        for(const c of tags(doc,"c")){if((c.getAttribute("r")||"").replace(/\d+/g,"")!==col)continue;const xf=xfs[Number(c.getAttribute("s")||0)];if(!xf)continue;const fid=Number(xf.getAttribute("fillId")||0);if(eAm(fid))cont.set(fid,(cont.get(fid)||0)+1);}}
+      const m=[...cont].sort((a,b)=>b[1]-a[1])[0];if(m)amar=m[0];}catch(e){}
+      if(amar==null){let fills=tags(stDoc,"fills")[0];const f=stDoc.createElementNS(SN,"fill"),pf=stDoc.createElementNS(SN,"patternFill"),fg=stDoc.createElementNS(SN,"fgColor"),bg=stDoc.createElementNS(SN,"bgColor");
+        pf.setAttribute("patternType","solid");fg.setAttribute("rgb","FFFFF2CC");bg.setAttribute("indexed","64");pf.appendChild(fg);pf.appendChild(bg);f.appendChild(pf);fills.appendChild(f);amar=tags(fills,"fill").length-1;fills.setAttribute("count",String(amar+1));}}
+    const xfs=tags(stDoc,"cellXfs")[0];if(!xfs)return null;const lista=tags(xfs,"xf");const base=lista[s0]||lista[0];const nx=base.cloneNode(true);nx.setAttribute("fillId",String(amar));nx.setAttribute("applyFill","1");
+    xfs.appendChild(nx);const id=lista.length;xfs.setAttribute("count",String(id+1));xfAm.set(s0,id);return id;};
   // acha o verde que a equipe já usa na coluna Status (o preenchimento mais usado que for verde)
   function verdeDaPlanilha(){try{const fills=tags(tags(stDoc,"fills")[0],"fill");const xfs=tags(tags(stDoc,"cellXfs")[0],"xf");
     let tema=[];{const e=DBW.ents.find(e=>/^xl\/theme\/theme\d*\.xml$/.test(e[0]));if(e){const T=xmlp(td.decode(e[1]));const cs=tags(T,"clrScheme")[0];if(cs){const ord=["lt1","dk1","lt2","dk2","accent1","accent2","accent3","accent4","accent5","accent6"];
@@ -1539,14 +1553,15 @@ $("dbBaixar").onclick=()=>{if(!DBW)return;const td=new TextDecoder(),te=new Text
     const rows=new Map();for(const row of tags(doc,"row"))rows.set(Number(row.getAttribute("r")),row);
     for(const x of X){const rn=x.ri+1;const row=rows.get(rn);if(!row)continue;const ref=col+rn;let c=tags(row,"c").find(c=>c.getAttribute("r")===ref);
       if(!c){c=doc.createElementNS(NS,"c");c.setAttribute("r",ref);const depois=tags(row,"c").find(o=>colIdx(o.getAttribute("r")||"")>a.iT);row.insertBefore(c,depois||null);}
+      if(!x.ok){const sa=estiloAmarelo(Number(c.getAttribute("s")||0));if(sa!=null)c.setAttribute("s",String(sa));continue;}
       while(c.firstChild)c.removeChild(c.firstChild);c.setAttribute("t","inlineStr");{const sv=estiloVerde(Number(c.getAttribute("s")||0));if(sv!=null)c.setAttribute("s",String(sv));}const is=doc.createElementNS(NS,"is"),t=doc.createElementNS(NS,"t");t.textContent=x.para;t.setAttributeNS("http://www.w3.org/XML/1998/namespace","xml:space","preserve");is.appendChild(t);c.appendChild(is);
       S.trat[x.os]={texto:x.para,em:Date.now(),por:"DATABRICKS (planilha)"};}
     novos.set(a.path,te.encode(new XMLSerializer().serializeToString(doc)));}
-  if(stDoc&&verde!=null)novos.set("xl/styles.xml",te.encode(new XMLSerializer().serializeToString(stDoc)));
+  if(stDoc&&(verde!=null||amar!=null))novos.set("xl/styles.xml",te.encode(new XMLSerializer().serializeToString(stDoc)));
   const files=DBW.ents.filter(e=>e[0]!=="xl/calcChain.xml").map(([n,d])=>[n,novos.get(n)||d]);
   {const i=files.findIndex(f=>f[0]==="[Content_Types].xml");if(i>=0)files[i]=[files[i][0],te.encode(td.decode(files[i][1]).replace(/<Override[^>]*calcChain[^>]*\/>/,""))];}
   {const i=files.findIndex(f=>f[0]==="xl/_rels/workbook.xml.rels");if(i>=0)files[i]=[files[i][0],te.encode(td.decode(files[i][1]).replace(/<Relationship[^>]*calcChain[^>]*\/>/,""))];}
-  baixarBlob(zipStore(files),DBW.nome);agendarSalvar();aplicar();dbMsgT("Planilha baixada. As tratativas também foram atualizadas no painel.");};
+  baixarBlob(zipStore(files),DBW.nome);agendarSalvar();aplicar();{const nNC=DBW.linhas.filter(x=>x.nc).length;dbMsgT(`Planilha baixada.${nNC?` ${nNC} ${nNC===1?"linha que não está":"linhas que não estão"} na carteira ${nNC===1?"ficou":"ficaram"} em amarelo clarinho${temGeral?" na GERAL":""}.`:""} As tratativas também foram atualizadas no painel.`);}};
 
 /* ================= reincidências com OS aberta → SENDO EXECUTADO (só Fernanda) ================= */
 $("dbSw1").onclick=()=>{$("dbP1").hidden=false;$("dbP2").hidden=true;$("dbSw1").setAttribute("aria-pressed","true");$("dbSw2").setAttribute("aria-pressed","false");};
@@ -1574,6 +1589,9 @@ $("rsOk").onclick=async()=>{if(!rsArqF)return;$("rsOk").disabled=true;rsMsgT("Le
         if(q>3)return;if(q<2&&/VISTORI/.test(U(t)))return;
         cands.push({aba:nome,ri:i,os,fo,end:iE>=0?clean(String(r[iE]??"").replace(/\.0{6,}/,"")):"",tss:iTs>=0?clean(r[iTs]):"",q,de:t,ns});});}
     if(!achou)throw new Error("não achei nenhuma aba com as colunas OS e Status");
+    // a mesma linha aparece na GERAL e na aba do serviço: conta e escreve uma vez só (fica a da GERAL)
+    {const prio=a=>/GERAL/.test(U(a))?0:1;cands.sort((a,b)=>prio(a.aba)-prio(b.aba));const vis=new Set();
+     const uni=[];for(const x of cands){const k=(x.fo||"")+"|"+x.os+"|"+U(x.de);if(vis.has(k))continue;vis.add(k);uni.push(x);}cands.length=0;cands.push(...uni);}
     const nums=[...new Set(cands.flatMap(x=>x.ns))];rsMsgT(`Conferindo ${nums.size||nums.length} OS na carteira…`);const info={};let dc="";
     for(let i=0;i<nums.length;i+=400){let r=null;try{r=await api("POST",{itens:nums.slice(i,i+400).map(os=>({os,end:""}))},"","baixas");}catch(e){}if(!r||!r.carteira){for(const n of nums.slice(i,i+400))info[n]={ab:false,tss:""};continue;}dc=r.carteira.dc||dc;
       for(const n of nums.slice(i,i+400)){const X=(r.res[n]&&r.res[n].os)||[];const ab=X.find(o=>o.fonte==="ca")||X.find(o=>o.fonte==="ac");info[n]=ab?{ab:true,tss:semAc(ab.tss||"")}:{ab:false,tss:semAc((X.find(o=>o.tss)||{}).tss||""),st:X.some(o=>o.fonte==="ex"&&o.conta)?"executada":X.some(o=>o.fonte==="ex")?"baixada sem execução":"não está na carteira"};}}
@@ -1582,7 +1600,7 @@ $("rsOk").onclick=async()=>{if(!rsArqF)return;$("rsOk").disabled=true;rsMsgT("Le
     RSW={nome:rsArqF.name,linhas,dc};rsRender();rsMsgT(`Pronto: ${linhas.filter(x=>x.ok).length} linhas alteradas.`);}
   catch(err){rsMsgT("Não consegui: "+err.message,true);}finally{$("rsOk").disabled=!rsArqF;}};
 function rsRender(){const tem=!!RSW;$("rsRes").hidden=!tem;if(!tem)return;const L=RSW.linhas;const nOk=L.filter(x=>x.ok).length,nJa=L.filter(x=>x.para&&!x.ok).length,nNao=L.filter(x=>!x.para).length;
-  $("rsK").innerHTML=[["Reincidências (até 3x)",L.filter(x=>x.ok&&x.q>=2).length,"#C2362B"],["Alteradas para SENDO EXECUTADO",nOk,"#0B4F8A"],["Já estavam assim",nJa,"#23824F"],["Sem OS no Status",nNao,"#6B7785"]].map(([l,v,c])=>`<div style="--c:${c}"><small>${l}</small><b>${nf(v)}</b></div>`).join("");
+  $("rsK").innerHTML=[["Fornecimentos com reincidência (2x e 3x)",new Set(L.filter(x=>x.ok&&x.q>=2).map(x=>x.fo||x.os)).size,"#C2362B"],["Alteradas para SENDO EXECUTADO",nOk,"#0B4F8A"],["Já estavam assim",nJa,"#23824F"],["Sem OS no Status",nNao,"#6B7785"]].map(([l,v,c])=>`<div style="--c:${c}"><small>${l}</small><b>${nf(v)}</b></div>`).join("");
   $("rsNota").textContent=`${RSW.nome}${RSW.dc?" · carteira de "+dm(RSW.dc):""} · OS no Status: reincidências até 3x e as demais que não são vistoria · reincidência com mais de 3x e linhas em amarelo forte ficam como estão`;
   const ord=L.slice().sort((a,b)=>(b.ok-a.ok)||(!!b.para-!!a.para)||(b.q-a.q));
   $("rsT").innerHTML=`<thead><tr><th>Reincid.</th><th>Aba</th><th>OS</th><th>Endereço</th><th>Status antes</th><th>Status novo</th></tr></thead><tbody>`+ord.map(x=>`<tr class="${x.ok?"":"dbno"}"><td>${x.q>=2?`<span class="re-x">⚠ ${nf(x.q)}x</span>`:'<span class="note">–</span>'}</td><td>${esc(x.aba)}</td><td class="mono">${esc(x.os)}</td><td>${esc(x.end)}</td><td><small>${esc(x.de)}</small></td><td>${x.ok?`<b style="color:#0B4F8A">${esc(x.para)}</b>`:x.para?'<span class="note">já está assim</span>':`<span class="note">fica igual · ${esc(x.sit||"")}</span>`}</td></tr>`).join("")+"</tbody>";}
