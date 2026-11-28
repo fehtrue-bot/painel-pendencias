@@ -1,4 +1,4 @@
-// POST /api/baixas {itens:[{os,end}]} -> o que a carteira (acatados, executados, carteira) tem de cada OS e endereço.
+// POST /api/baixas {itens:[{os,end,forn,pde}]} -> o que a carteira (acatados, executados, carteira) tem de cada OS e endereço.
 // Só a Fernanda. A carteira vem da cópia publicada pelo painel da carteira (link da coordenação), no mesmo banco.
 const zlib = require("zlib");
 const { pipe, cmd, acesso, lerCorpo, erro } = require("./_db");
@@ -27,17 +27,22 @@ module.exports = async (req, res) => {
     const buf = Buffer.from(z.slice(1), "base64");
     const S = JSON.parse((z[0] === "G" ? zlib.gunzipSync(buf) : buf).toString("utf8"));
     const u = S.ult || {};
-    const porOS = {}, porEnd = {};
+    const porOS = {}, porEnd = {}, porForn = {}, porPde = {};
     const add = (r, fonte) => {
-      const o = { fonte, os: r.os, tss: r.tss, end: r.end, bai: r.bai, dt: r.dt, ins: r.ins, ini: r.ini, cod: r.cod, res: r.res, conta: r.conta, tr: r.tr, fora: r.fora, st: r.st };
+      const o = { fonte, os: r.os, tss: r.tss, end: r.end, bai: r.bai, dt: r.dt, ins: r.ins, ini: r.ini, cod: r.cod, res: r.res, conta: r.conta, tr: r.tr, fora: r.fora, st: r.st, fnc: r.fnc || "", pde: r.pde || "" };
       (porOS[keyOS(r.os)] = porOS[keyOS(r.os)] || []).push(o);
       const k = chaveEnd(r.end); if (k) (porEnd[k] = porEnd[k] || []).push(o);
+      if (fonte !== "ex") { const f = keyOS(r.fnc); if (f) (porForn[f] = porForn[f] || []).push(o); const pd = keyOS(r.pde); if (pd) (porPde[pd] = porPde[pd] || []).push(o); }
     };
     (u.ex || []).forEach((r) => add(r, "ex")); (u.ca || []).forEach((r) => add(r, "ca")); (u.ac || []).forEach((r) => add(r, "ac"));
     const out = {};
     for (const it of itens) {
       const k = keyOS(it.os); const ke = chaveEnd(it.end);
-      out[k] = { os: porOS[k] || [], end: ke ? (porEnd[ke] || []).filter((x) => keyOS(x.os) !== k).slice(0, 8) : [] };
+      const f = keyOS(it.forn), pd = keyOS(it.pde);
+      // OS abertas (carteira/acatados) do mesmo fornecimento ou do mesmo PDE, sem a própria OS
+      const vf = new Set(); const forn = [];
+      for (const x of [].concat(f ? porForn[f] || [] : [], pd ? porPde[pd] || [] : [])) { const ko = keyOS(x.os); if (ko === k || vf.has(ko)) continue; vf.add(ko); forn.push(x); }
+      out[k] = { os: porOS[k] || [], end: ke ? (porEnd[ke] || []).filter((x) => keyOS(x.os) !== k).slice(0, 8) : [], forn: forn.slice(0, 8), temForn: Object.keys(porForn).length > 0 || Object.keys(porPde).length > 0 };
     }
     return res.status(200).json({ carteira: { dc: u.dc || "", em: meta.em }, res: out });
   } catch (e) { res.status(e.status || 500).json({ erro: e.message || "Erro inesperado." }); }
