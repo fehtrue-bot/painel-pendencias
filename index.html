@@ -759,7 +759,7 @@ body{background:#E8EEF7}
     </div>
     </div>
     <div id="dbP2" hidden>
-    <article class="card dbw"><header class="ch"><div><h3>Reincidências com OS aberta → “SENDO EXECUTADO NA OS”</h3><p>Suba a planilha de trabalho. O painel pega as linhas com <b>OS no Status</b>: menos as de <b>vistoria</b>. Reincidência com <b>mais de 3x</b> também fica de fora. Toda linha em <b>amarelo forte</b> vem no Excel com o Status exatamente como está (com ou sem OS), com a reincidência marcada quando tiver. Confere cada OS na carteira: se está aberta, o Status vira <b>SENDO EXECUTADO NA OS número - serviço</b>; se não está mais na carteira, vira <b>NÃO ESTÁ MAIS NA CARTEIRA - OS número</b> (em amarelo clarinho). Depois você baixa um Excel <b>só com as linhas alteradas</b>.</p></div><button type="button" id="rsZerar">Zerar</button></header>
+    <article class="card dbw"><header class="ch"><div><h3>Reincidências com OS aberta → “SENDO EXECUTADO NA OS”</h3><p>Suba a planilha de trabalho. O painel pega as linhas com <b>OS no Status</b>: menos as de <b>vistoria</b>. Toda linha em <b>amarelo forte</b> vem no Excel com o Status exatamente como está (com ou sem OS), com a reincidência marcada quando tiver. Confere cada OS na carteira: se está aberta, o Status vira <b>SENDO EXECUTADO NA OS número - serviço</b>; se não está mais na carteira, vira <b>NÃO ESTÁ MAIS NA CARTEIRA - OS número</b> (em amarelo clarinho). Depois você baixa um Excel <b>só com as linhas alteradas</b>.</p></div><button type="button" id="rsZerar">Zerar</button></header>
       <div class="czup"><label class="czslot" for="rsArq"><b>Planilha de trabalho (.xlsx)</b><small id="rsNome">clique para escolher</small><input type="file" id="rsArq" accept=".xlsx" hidden></label></div>
       <div class="row" style="margin-top:12px"><button type="button" class="primary" id="rsOk" disabled>Conferir</button><span class="msg" id="rsMsg"></span></div>
     </article>
@@ -1612,8 +1612,8 @@ $("rsOk").onclick=async()=>{if(!rsArqF)return;$("rsOk").disabled=true;rsMsgT("Le
         const os=key(r[iOS]),fo=iF>=0?key(r[iF]):"",pd=iP>=0?key(r[iP]):"";let q=0;
         if(iR>=0){const v=clean(r[iR]);const m=v.match(/(\d+)/);if(v)q=m?Number(m[1]):2;}
         if(!q)q=qOS.get(os)||(fo?qF.get(fo):0)||0;
-        // amarelo forte: entra sempre, com o Status como está · demais: OS no Status que não seja vistoria (reincidência só até 3x)
-        if(!ehAm){if(q>3)return;if(/VISTORI/.test(U(t)))return;}
+        // amarelo forte: entra sempre, com o Status como está · demais: OS no Status que não seja vistoria (qualquer nº de vezes)
+        if(!ehAm){if(/VISTORI/.test(U(t)))return;}
         cands.push({aba:nome,ri:i,os,fo,foT:iF>=0?txN(r[iF]):"",osT:txN(r[iOS]),end:iE>=0?clean(String(r[iE]??"").replace(/\.0{6,}/,"")):"",tss:iTs>=0?clean(r[iTs]):"",q,de:t,ns,am:am.has(i),pd});});}
     if(!achou)throw new Error("não achei nenhuma aba com as colunas OS e Status");
     // a mesma linha aparece na GERAL e na aba do serviço: conta e escreve uma vez só (fica a da GERAL)
@@ -1633,7 +1633,7 @@ $("rsOk").onclick=async()=>{if(!rsArqF)return;$("rsOk").disabled=true;rsMsgT("Le
   catch(err){rsMsgT("Não consegui: "+err.message,true);}finally{$("rsOk").disabled=!rsArqF;}};
 function rsRender(){const tem=!!RSW;$("rsRes").hidden=!tem;if(!tem)return;const L=RSW.linhas;const nOk=L.filter(x=>x.ok&&!x.fc&&!x.az).length,nAz=L.filter(x=>x.az).length,nFc=L.filter(x=>x.fc).length,nAm=L.filter(x=>x.am).length,nJa=L.filter(x=>x.para&&!x.ok&&!x.am).length,nNao=L.filter(x=>!x.para).length;
   $("rsK").innerHTML=[["Fornecimentos com reincidência",new Set(L.filter(x=>(x.ok||x.am)&&x.q>=2).map(x=>x.fo||x.os)).size,"#C2362B"],["Alteradas para SENDO EXECUTADO",nOk,"#0B4F8A"],["OS nova do fornecimento (azul)",nAz,"#2E75B6"],["Não está mais na carteira",nFc,"#9A7B00"],["Amarelo forte (Status mantido)",nAm,"#B8860B"],["Já estavam assim",nJa,"#23824F"],["Sem OS no Status",nNao,"#6B7785"]].map(([l,v,c])=>`<div style="--c:${c}"><small>${l}</small><b>${nf(v)}</b></div>`).join("");
-  $("rsNota").textContent=`${RSW.nome}${RSW.dc?" · carteira de "+dm(RSW.dc):""} · OS no Status, sem vistoria · reincidência com mais de 3x fica de fora · amarelo forte vem no Excel com o Status como está`;
+  $("rsNota").textContent=`${RSW.nome}${RSW.dc?" · carteira de "+dm(RSW.dc):""} · OS no Status, sem vistoria · amarelo forte vem no Excel com o Status como está`;
   const ord=L.slice().sort((a,b)=>(b.ok-a.ok)||(b.am-a.am)||(!!b.para-!!a.para)||(b.q-a.q));
   $("rsT").innerHTML=`<thead><tr><th>Reincid.</th><th>Aba</th><th>OS</th><th>Endereço</th><th>Status antes</th><th>Status novo</th></tr></thead><tbody>`+ord.map(x=>`<tr class="${x.ok?"":"dbno"}"><td>${x.q>=2?`<span class="re-x">⚠ ${nf(x.q)}x</span>`:'<span class="note">–</span>'}</td><td>${esc(x.aba)}</td><td class="mono">${esc(x.osT||x.os)}</td><td>${esc(x.end)}</td><td><small>${esc(x.de)}</small></td><td>${x.az?`<b style="background:#9DC3E6;color:#0B2545;padding:1px 6px;border-radius:4px">${esc(x.para)}</b><small style="display:block;color:#8A99A6">${esc(x.sit||"")}</small>`:x.fc?`<b style="background:#FFF2CC;color:#7A5B00;padding:1px 6px;border-radius:4px">${esc(x.para)}</b><small style="display:block;color:#8A99A6">${esc(x.sit||"")}</small>`:x.am?'<span style="background:#FFD400;color:#3A2E00;font-weight:700;padding:1px 7px;border-radius:4px;font-size:12px">amarelo forte · mantém o Status</span>':x.ok?`<b style="color:#0B4F8A">${esc(x.para)}</b>`:x.para?'<span class="note">já está assim</span>':`<span class="note">fica igual · ${esc(x.sit||"")}</span>`}</td></tr>`).join("")+"</tbody>";}
 $("rsBaixar").onclick=()=>{if(!RSW)return;const X=RSW.linhas.filter(x=>x.ok||x.am);if(!X.length){rsMsgT("Nenhuma linha para alterar.",true);return;}
