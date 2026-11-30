@@ -496,6 +496,7 @@ body.bloq #login{max-width:520px;margin:20px auto}
 .ncab .nst small{display:block;font-weight:600;font-size:12px;color:#6B7672}
 .conn{border-radius:6px;border:0}
 /* blocos de números */
+.kpi.kw{grid-column:1/-1;cursor:pointer}.kpi.kw small{max-width:none}
 .kpis{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important}
 .kpi,.kpi.hl{background:#fff!important;color:var(--ink)!important;border:0!important;border-radius:6px!important;box-shadow:var(--shadow)!important;display:grid!important;grid-template-columns:44px minmax(0,1fr) auto;grid-template-areas:"ic lbl v" "ic sm v";align-items:center;column-gap:12px;row-gap:2px;padding:16px 18px!important;min-height:86px}
 .kpi::before{display:none!important}
@@ -1107,7 +1108,8 @@ function render(){
     {l:"Com tratativa",v:nf(H.com),s:pct(H.com,D.length)+" do total",ic:IC.com,go:{trat:"com"},t:"var(--green)",ts:"var(--green-soft)"},
     {l:"Sem tratativa",v:nf(H.sem),s:pct(H.sem,D.length)+" do total",ic:IC.sem,go:{trat:"sem"},t:"var(--orange)",ts:"var(--orange-soft)"},
     {l:"Mais de 31 dias",v:nf(H.porFaixa["+31 dias"]||0),s:"vs ontem · "+nf(C31.v31.length)+" viraram +31 hoje",ic:IC.atraso,go:{faixa:"+31 dias"},t:"var(--red)",ts:"var(--red-soft)",b:d31}];
-  $("kpis").innerHTML=k.map(x=>`<div class="kpi${x.hl?" hl":""}"${x.go?` data-go='${JSON.stringify(x.go)}' title="Ver estas OS"`:""} style="--tone:${x.t||""};--tone-soft:${x.ts||""}"><div class="top"><span class="lbl">${x.l}</span><span class="ic">${x.ic}</span></div><b>${x.v}</b><small>${x.b!=null?dB(x.b):""}${esc(x.s)}</small></div>`).join("");
+  {let nbn=0;try{nbn=bnLista().length;}catch(e){}k.push({l:"Faltam sair do Databricks",v:nf(nbn),s:"já baixadas (executadas ou em amarelo) que ainda constam na base · clique para ver a lista",ic:IC.com,aba:"bn",t:"#23824F",ts:"#E3F3EA",w:true});}
+  $("kpis").innerHTML=k.map(x=>`<div class="kpi${x.hl?" hl":""}${x.w?" kw":""}"${x.go?` data-go='${JSON.stringify(x.go)}' title="Ver estas OS"`:""}${x.aba?` data-aba="${x.aba}" title="Ver a lista"`:""} style="--tone:${x.t||""};--tone-soft:${x.ts||""}"><div class="top"><span class="lbl">${x.l}</span><span class="ic">${x.ic}</span></div><b>${x.v}</b><small>${x.b!=null?dB(x.b):""}${esc(x.s)}</small></div>`).join("");
   const FXC={"+31 dias":"#C2362B","15 a 30 dias":"#E07B24","7 a 15 dias":"#E8B53D","até 7 dias":"#2FA36B"};
   // ---- serviços
   const cats=CATS.concat(H.porCat.Outros?["Outros"]:[]);const smax=Math.max(1,...cats.map(c=>H.porCat[c]||0));
@@ -1777,7 +1779,7 @@ $("bxCola").addEventListener("drop",e=>e.preventDefault());
 
 /* ================= eventos ================= */
 function aba(n){$("t-bn").setAttribute("aria-selected",n==="bn");$("v-bn").hidden=n!=="bn";if(n==="bn")setTimeout(bnRender,0);setTimeout(()=>{const pv=!$("v-painel").hidden;$("lateral").hidden=!pv;document.querySelector(".wrap").classList.toggle("comlado",pv);},0);if(n==="bx"&&$("t-bx").hidden)n="painel";if(n==="db"&&$("t-db").hidden)n="painel";$("t-db").setAttribute("aria-selected",n==="db");$("v-db").hidden=n!=="db";if(n==="cz"&&$("t-cz").hidden)n="painel";$("t-cz").setAttribute("aria-selected",n==="cz");$("v-cz").hidden=n!=="cz";if(n==="cz")czRender();$("t-bx").setAttribute("aria-selected",n==="bx");$("v-bx").hidden=n!=="bx";$("t-painel").setAttribute("aria-selected",n==="painel");$("t-os").setAttribute("aria-selected",n==="os");$("v-painel").hidden=n!=="painel";$("v-os").hidden=n!=="os";if(n==="bx")bxRender();if(n==="os")renderLista();lsSet("aba",n);}
-$("t-painel").onclick=()=>aba("painel");$("t-os").onclick=()=>aba("os");$("t-bx").onclick=()=>aba("bx");$("t-bn").onclick=()=>aba("bn");$("t-db").onclick=()=>aba("db");$("t-cz").onclick=()=>aba("cz");
+$("t-painel").onclick=()=>aba("painel");$("t-os").onclick=()=>aba("os");$("t-bx").onclick=()=>aba("bx");$("t-bn").onclick=()=>aba("bn");$("kpis").addEventListener("click",e=>{const c=e.target.closest("[data-aba]");if(c){e.stopPropagation();aba(c.dataset.aba);window.scrollTo({top:0,behavior:"smooth"});}},true);$("t-db").onclick=()=>aba("db");$("t-cz").onclick=()=>aba("cz");
 $("chips").addEventListener("click",e=>{const b=e.target.closest("[data-f]");if(!b)return;filtro=b.dataset.f;renderChips(derivar());renderLista();});
 let tb;$("busca").addEventListener("input",()=>{clearTimeout(tb);tb=setTimeout(()=>renderLista(),180);});
 $("faixa").addEventListener("change",()=>renderLista());
