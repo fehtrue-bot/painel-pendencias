@@ -604,6 +604,9 @@ body{background:#E8EEF7}
 .trat31.mini{padding:4px 8px 6px;gap:0}.trat31.mini .tr{padding:2px 4px;font-size:11.5px}.trat31 .tr.os b.off{color:#B0302A;font-weight:800;margin-right:4px}
 .re-nv{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;margin:-4px 0 10px;font-size:12.5px;color:#5C6B76}.re-nv button{all:unset;cursor:pointer;border-radius:999px;padding:4px 10px;border:1px solid #D9E1EA;background:#fff}.re-nv button:hover{background:#F2F8FB}.re-nv button[aria-pressed="true"]{background:#0B2545;color:#fff;border-color:#0B2545}.re-nv button[aria-pressed="true"] b{color:#fff}.re-nv .nv b{color:#2E75B6}.re-nv .sb b{color:#C2362B}.re-nv .sa b{color:#23824F}.re-nv .sa{padding:4px 6px}.re-nv small{width:100%;text-align:center;font-size:11.5px;color:#8A99A6}
 .re-nb{font-style:normal;display:inline-block;margin-left:6px;font-size:10.5px;font-weight:800;letter-spacing:.03em;border-radius:5px;padding:1px 6px;vertical-align:1px}.re-nb.nv{background:#DCEBF7;color:#1F5F99}.re-nb.sb{background:#FBE3E1;color:#A3271C}
+.bn-c{display:inline-block;min-width:18px;margin-left:4px;padding:0 6px;border-radius:999px;background:#23824F;color:#fff;font-size:11px;line-height:18px;text-align:center}.bn-c:empty{display:none}
+.bn-f{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0}.bn-f input{flex:1;min-width:220px;font:inherit;font-size:14px;border:1px solid #C9D5DE;border-radius:9px;padding:8px 12px}
+.bn-s{display:inline-block;font-size:12px;font-weight:700;color:var(--c);background:color-mix(in srgb,var(--c) 12%,#fff);border-radius:6px;padding:2px 8px;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -615,6 +618,7 @@ body{background:#E8EEF7}
     <button class="tab" role="tab" id="t-os" aria-selected="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg> OS e tratativas</button>
     <button class="tab" role="tab" id="t-cz" aria-selected="false" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg> Cruzar carteira</button>
     <button class="tab" role="tab" id="t-db" aria-selected="false" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 15l2 2 4-4"/></svg> Escrever planilha</button>
+    <button class="tab" role="tab" id="t-bn" aria-selected="false" title="Baixadas que ainda não saíram do Databricks"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/><circle cx="19" cy="19" r="3" fill="currentColor" stroke="none"/></svg> Não saíram <b class="bn-c" id="bnC"></b></button>
     <button class="tab" role="tab" id="t-bx" aria-selected="false" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg> Baixas indevidas</button>
   </nav>
   <div class="actions">
@@ -768,6 +772,12 @@ body{background:#E8EEF7}
       <article class="card"><header class="ch"><div><h3>Linhas alteradas</h3><p id="rsNota"></p></div><button type="button" class="primary" id="rsBaixar">⬇ Baixar só as alteradas (Excel)</button></header><div class="scroll"><table class="bxt" id="rsT"></table></div></article>
     </div>
     </div>
+  </section>
+  <section id="v-bn" class="view" hidden>
+    <article class="card"><header class="ch"><div><h3>Baixadas que ainda não saíram do Databricks</h3><p id="bnNota">Fornecimentos que continuam na base do Databricks, mas a carteira já mostra a OS executada ou baixada (ou estão em amarelo na planilha da rede). Eles continuam contando nas pendências até o Databricks tirar.</p></div><button type="button" class="primary" id="bnXls">⬇ Baixar Excel</button></header>
+      <div class="bxk" id="bnK"></div>
+      <div class="bn-f"><div class="seg2" id="bnSeg"></div><input type="search" id="bnQ" placeholder="Pesquisar fornecimento, OS ou endereço"></div>
+      <div class="scroll"><table class="bxt" id="bnT"></table></div></article>
   </section>
   <section id="v-bx" class="view" hidden>
     <article class="card bxin"><header class="ch"><div><h3>Possíveis baixas indevidas</h3><p>Cole aqui a lista que chega da diretoria. O painel confere cada OS e PDE no Databricks e na carteira e já monta a resposta do e-mail.</p></div><button type="button" id="bxLimpar">Limpar</button></header>
@@ -1156,7 +1166,7 @@ function render(){
     {const VC=(S.verifCart&&S.verifCart.itens)||{};const nv=D.filter(x=>VC[x.os]).length;if(nv)corpo+=ln({trat:"verif"},"Verificar: OS não está na carteira",nv,"#C9A227");}
     a+=`<div class="pa-g">Hoje · ${dm(hoje.data)}</div>`+bloco("hoje","#0B6E99","Entradas × saídas","entraram × saíram da base",`<span style="color:#D9711C">${e==null?"–":nf(e)}</span><i class="pa-x">×</i><span style="color:#23824F">${x==null?"–":nf(x)}</span>`,corpo||'<div class="pa-vz">Nada a mais hoje.</div>');}
    a=barra+a;
-   setTimeout(()=>conferirOSExec(D),0);try{reRender();}catch(e){console.warn(e);}
+   setTimeout(()=>conferirOSExec(D),0);try{reRender();}catch(e){console.warn(e);}try{bnConta();bnRender();}catch(e){}
    $("atencao").innerHTML=`<div class="at pa-w">${a}</div>`;}
   // ---- cruzamento com a rede
   {const cz=hoje.cruz;
@@ -1254,7 +1264,7 @@ let osExecRodando=false;
 async function conferirOSExec(D){
   if(osExecRodando||!editor||U(AC.nome).trim()!=="FERNANDA")return;
   const st=(S.osExec&&S.osExec.st)||{};const velho=!S.osExec||Date.now()-(S.osExec.em||0)>30*60000;
-  const ns=[...new Set(D.flatMap(x=>baixada(x.os)?[]:osDaTrat(x.t)))];const falta=velho?ns:ns.filter(n=>!(n in st));if(!falta.length)return;
+  const ns=[...new Set(D.flatMap(x=>baixada(x.os)?[]:osDaTrat(x.t).concat([x.os])).filter(Boolean))];const falta=velho?ns:ns.filter(n=>!(n in st));if(!falta.length)return;
   osExecRodando=true;try{const novo=velho?{}:Object.assign({},st);let dc="";
     for(let i=0;i<falta.length;i+=400){const r=await api("POST",{itens:falta.slice(i,i+400).map(os=>({os,end:""}))},"","baixas");if(!r||!r.carteira)return;dc=r.carteira.dc||dc;
       for(const n of falta.slice(i,i+400)){const L=(r.res[n]&&r.res[n].os)||[];novo[n]=L.some(o=>o.fonte==="ca")?"ca":L.some(o=>o.fonte==="ex"&&o.conta)?"ex":L.some(o=>o.fonte==="ex")?"sx":L.some(o=>o.fonte==="ac")?"ac":"x";}}
@@ -1590,6 +1600,33 @@ $("dbBaixar").onclick=()=>{if(!DBW)return;const td=new TextDecoder(),te=new Text
   {const i=files.findIndex(f=>f[0]==="xl/_rels/workbook.xml.rels");if(i>=0)files[i]=[files[i][0],te.encode(td.decode(files[i][1]).replace(/<Relationship[^>]*calcChain[^>]*\/>/,""))];}
   baixarBlob(zipStore(files),DBW.nome);agendarSalvar();aplicar();{const nNC=DBW.linhas.filter(x=>x.nc).length;dbMsgT(`Planilha baixada.${nNC?` ${nNC} ${nNC===1?"linha que não está":"linhas que não estão"} na carteira ${nNC===1?"ficou":"ficaram"} em amarelo clarinho${temGeral?" na GERAL":""}.`:""} As tratativas também foram atualizadas no painel.`);}};
 
+
+/* ================= baixadas que não saíram do Databricks ================= */
+const BN_SIT={ama:["Amarelo na planilha da rede","#B8860B"],exo:["OS do Databricks executada","#23824F"],sxo:["OS do Databricks baixada sem execução","#6B7785"],ext:["OS da tratativa executada","#1F7A4D"],sxt:["OS da tratativa baixada sem execução","#7A8794"]};
+function bnSit(x){if(baixada(x.os))return "ama";const st=(S.osExec&&S.osExec.st)||{};const o=st[x.os];if(o==="ex")return "exo";
+  const ns=osDaTrat(x.t);const v=ns.map(n=>st[n]);if(ns.length&&!v.some(e=>e==="ca"||e==="ac")){if(v.some(e=>e==="ex"))return "ext";if(v.length&&v.every(e=>e==="sx"))return "sxt";}
+  if(o==="sx"&&!v.some(e=>e==="ca"||e==="ac"))return "sxo";return null;}
+function bnLista(){if(!hoje)return [];return derivar().map(x=>Object.assign({},x,{bn:bnSit(x)})).filter(x=>x.bn);}
+function bnConta(){try{const n=bnLista().length;$("bnC").textContent=n?nf(n):"";}catch(e){}}
+let bnF="",bnQv="";
+function bnRender(){if($("v-bn").hidden)return;const L0=bnLista();const c={};for(const x of L0)c[x.bn]=(c[x.bn]||0)+1;
+  $("bnNota").innerHTML=`Fornecimentos que continuam na base do Databricks de ${hoje?dm(hoje.data):"–"}, mas a carteira${S.osExec&&S.osExec.dc?" de "+dm(S.osExec.dc):""} já mostra a OS executada ou baixada (ou estão em amarelo na planilha da rede). <b>Continuam contando nas pendências</b> até o Databricks tirar.`;
+  $("bnK").innerHTML=`<div style="--c:#0B2545"><small>Baixadas que não saíram</small><b>${nf(L0.length)}</b></div>`+Object.keys(BN_SIT).filter(k=>c[k]).map(k=>`<div style="--c:${BN_SIT[k][1]}"><small>${BN_SIT[k][0]}</small><b>${nf(c[k])}</b></div>`).join("");
+  $("bnSeg").innerHTML=`<button type="button" data-bnf="" aria-pressed="${!bnF}">Todas <b>${nf(L0.length)}</b></button>`+FAIXAS.map(([k,l])=>[k,l,L0.filter(x=>x.r[I.faixa]===k||faixaDe(x)===k).length]).filter(z=>z[2]).map(([k,l,n])=>`<button type="button" data-bnf="${k}" aria-pressed="${bnF===k}">${l.replace(" dias","")} <b>${nf(n)}</b></button>`).join("");
+  const q=U(bnQv.trim());const L=L0.filter(x=>(!bnF||x.r[I.faixa]===bnF||faixaDe(x)===bnF)&&(!q||U([x.r[I.forn],x.os,x.r[I.end],x.t].join(" ")).includes(q))).sort((a,b)=>(Number(b.r[I.dias])||0)-(Number(a.r[I.dias])||0));
+  const cap=v=>{v=clean(v);return v.charAt(0)+v.slice(1).toLowerCase();};
+  $("bnT").innerHTML=`<thead><tr><th>Fornecimento</th><th>OS</th><th>Endereço</th><th>Serviço</th><th class="r">Dias</th><th>Tratativa</th><th>Situação</th></tr></thead><tbody>`+(L.map(x=>`<tr data-go='${JSON.stringify({busca:String(x.os)})}' style="cursor:pointer"><td class="mono"><b>${esc(txN(x.r[I.forn]))}</b></td><td class="mono">${esc(txN(x.r[I.os]))}</td><td>${esc(String(x.r[I.end]||"").replace(/\.0{6,}/,""))}</td><td>${esc(cap(x.r[I.tss]))}</td><td class="r">${nf(Number(x.r[I.dias])||0)}</td><td><small>${esc(x.t||"–")}</small></td><td><span class="bn-s" style="--c:${BN_SIT[x.bn][1]}">${BN_SIT[x.bn][0]}</span></td></tr>`).join("")||'<tr><td colspan="7" class="note" style="padding:18px">Nenhuma baixada esperando sair do Databricks.</td></tr>')+"</tbody>";}
+function faixaDe(x){const d=Number(x.r[I.dias])||0;return d>31?"+31 dias":d>15?"15 a 30 dias":d>7?"7 a 15 dias":"até 7 dias";}
+$("bnSeg").addEventListener("click",e=>{const b=e.target.closest("[data-bnf]");if(b){bnF=b.dataset.bnf;bnRender();}});
+$("bnQ").addEventListener("input",e=>{bnQv=e.target.value;bnRender();});
+$("bnT").addEventListener("click",e=>{const r=e.target.closest("tr[data-go]");if(r)try{irPara(JSON.parse(r.dataset.go));}catch(_){}});
+$("bnXls").onclick=()=>{const X=bnLista().sort((a,b)=>(Number(b.r[I.dias])||0)-(Number(a.r[I.dias])||0));if(!X.length)return;const L=novoLivro(),st=L.st;
+  const sH=st({f:{b:true,sz:11,c:"FFFFFF"},fill:"16365C",h:"left",v:"center",bd:"FFFFFF"}),sB=st({f:{sz:11},bd:"D9E1EA",v:"center"}),sN=st({f:{sz:11},bd:"D9E1EA",v:"center",h:"right"});
+  const f=folha("Baixadas não saíram",{widths:[16,16,46,40,10,14,50,34],heights:{0:22},freeze:"A2",tab:"23824F"});
+  ["Fornecimento","OS","Endereço OS","Serviço (TSS)","Dias","Faixa","Tratativa","Situação"].forEach((h,c)=>f.cells.set("0,"+c,{v:h,s:sH}));
+  X.forEach((x,i)=>[[txN(x.r[I.forn]),sB],[txN(x.r[I.os]),sB],[String(x.r[I.end]||"").replace(/\.0{6,}/,""),sB],[clean(x.r[I.tss]),sB],[Number(x.r[I.dias])||0,sN],[x.r[I.faixa]||faixaDe(x),sB],[x.t||"",sB],[BN_SIT[x.bn][0],sB]].forEach(([v,s2],c)=>f.cells.set((i+1)+","+c,{v,s:s2})));
+  f.filter=`A1:H${X.length+1}`;baixarBlob(gerarXlsx(L,[f]),`BAIXADAS QUE NAO SAIRAM ${dm(hojeLocal()).replace("/","-")}.xlsx`);};
+
 /* ================= reincidências com OS aberta → SENDO EXECUTADO (só Fernanda) ================= */
 $("dbSw1").onclick=()=>{$("dbP1").hidden=false;$("dbP2").hidden=true;$("dbSw1").setAttribute("aria-pressed","true");$("dbSw2").setAttribute("aria-pressed","false");};
 $("dbSw2").onclick=()=>{$("dbP1").hidden=true;$("dbP2").hidden=false;$("dbSw1").setAttribute("aria-pressed","false");$("dbSw2").setAttribute("aria-pressed","true");};
@@ -1739,8 +1776,8 @@ $("bxCola").addEventListener("paste",async e=>{e.preventDefault();const cd=e.cli
 $("bxCola").addEventListener("drop",e=>e.preventDefault());
 
 /* ================= eventos ================= */
-function aba(n){setTimeout(()=>{const pv=!$("v-painel").hidden;$("lateral").hidden=!pv;document.querySelector(".wrap").classList.toggle("comlado",pv);},0);if(n==="bx"&&$("t-bx").hidden)n="painel";if(n==="db"&&$("t-db").hidden)n="painel";$("t-db").setAttribute("aria-selected",n==="db");$("v-db").hidden=n!=="db";if(n==="cz"&&$("t-cz").hidden)n="painel";$("t-cz").setAttribute("aria-selected",n==="cz");$("v-cz").hidden=n!=="cz";if(n==="cz")czRender();$("t-bx").setAttribute("aria-selected",n==="bx");$("v-bx").hidden=n!=="bx";$("t-painel").setAttribute("aria-selected",n==="painel");$("t-os").setAttribute("aria-selected",n==="os");$("v-painel").hidden=n!=="painel";$("v-os").hidden=n!=="os";if(n==="bx")bxRender();if(n==="os")renderLista();lsSet("aba",n);}
-$("t-painel").onclick=()=>aba("painel");$("t-os").onclick=()=>aba("os");$("t-bx").onclick=()=>aba("bx");$("t-db").onclick=()=>aba("db");$("t-cz").onclick=()=>aba("cz");
+function aba(n){$("t-bn").setAttribute("aria-selected",n==="bn");$("v-bn").hidden=n!=="bn";if(n==="bn")setTimeout(bnRender,0);setTimeout(()=>{const pv=!$("v-painel").hidden;$("lateral").hidden=!pv;document.querySelector(".wrap").classList.toggle("comlado",pv);},0);if(n==="bx"&&$("t-bx").hidden)n="painel";if(n==="db"&&$("t-db").hidden)n="painel";$("t-db").setAttribute("aria-selected",n==="db");$("v-db").hidden=n!=="db";if(n==="cz"&&$("t-cz").hidden)n="painel";$("t-cz").setAttribute("aria-selected",n==="cz");$("v-cz").hidden=n!=="cz";if(n==="cz")czRender();$("t-bx").setAttribute("aria-selected",n==="bx");$("v-bx").hidden=n!=="bx";$("t-painel").setAttribute("aria-selected",n==="painel");$("t-os").setAttribute("aria-selected",n==="os");$("v-painel").hidden=n!=="painel";$("v-os").hidden=n!=="os";if(n==="bx")bxRender();if(n==="os")renderLista();lsSet("aba",n);}
+$("t-painel").onclick=()=>aba("painel");$("t-os").onclick=()=>aba("os");$("t-bx").onclick=()=>aba("bx");$("t-bn").onclick=()=>aba("bn");$("t-db").onclick=()=>aba("db");$("t-cz").onclick=()=>aba("cz");
 $("chips").addEventListener("click",e=>{const b=e.target.closest("[data-f]");if(!b)return;filtro=b.dataset.f;renderChips(derivar());renderLista();});
 let tb;$("busca").addEventListener("input",()=>{clearTimeout(tb);tb=setTimeout(()=>renderLista(),180);});
 $("faixa").addEventListener("change",()=>renderLista());
