@@ -1113,7 +1113,7 @@ function render(){
     {l:"Mais de 31 dias",v:nf(H.porFaixa["+31 dias"]||0),s:"vs ontem · "+nf(C31.v31.length)+" viraram +31 hoje",ic:IC.atraso,go:{faixa:"+31 dias"},t:"var(--red)",ts:"var(--red-soft)",b:d31}];
   {const fsN=fsConjunto().size;
    k.push({l:"Faltam sair do Databricks",v:nf(fsN),s:fsN?"com tratativa · clique para ver":"",ic:IC.com,go:fsN?{esp:"fs"}:null,t:"#23824F",ts:"#E3F3EA",w:true,ed:editor&&/^fernanda$/i.test(AC.nome||"")&&!window.__linkCoord});}
-  $("kpis").innerHTML=k.map(x=>`<div class="kpi${x.hl?" hl":""}${x.w?" kw":""}"${x.go?` data-go='${JSON.stringify(x.go)}' title="Ver estas OS"`:""}${x.aba?` data-aba="${x.aba}" title="Ver a lista"`:""} style="--tone:${x.t||""};--tone-soft:${x.ts||""}"><div class="top"><span class="lbl">${x.l}</span><span class="ic">${x.ic}</span></div><b>${x.v}</b><small>${x.b!=null?dB(x.b):""}${esc(x.s)}${x.ed?' <button type="button" class="kw-ed" data-fsed="1">✎ escolher quais</button>':""}</small></div>`).join("");
+  $("kpis").innerHTML=k.map(x=>`<div class="kpi${x.hl?" hl":""}${x.w?" kw":""}"${x.go?` data-go='${JSON.stringify(x.go)}' title="Ver estas OS"`:""}${x.aba?` data-aba="${x.aba}" title="Ver a lista"`:""} style="--tone:${x.t||""};--tone-soft:${x.ts||""}"><div class="top"><span class="lbl">${x.l}</span><span class="ic">${x.ic}</span></div><b>${x.v}</b><small>${x.b!=null?dB(x.b):""}${esc(x.s)}${x.ed?' <button type="button" class="kw-ed" data-fsed="1">✎ alterar número</button>':""}</small></div>`).join("");
   const FXC={"+31 dias":"#C2362B","15 a 30 dias":"#E07B24","7 a 15 dias":"#E8B53D","até 7 dias":"#2FA36B"};
   // ---- serviços
   const cats=CATS.concat(H.porCat.Outros?["Outros"]:[]);const smax=Math.max(1,...cats.map(c=>H.porCat[c]||0));
@@ -1611,6 +1611,9 @@ $("dbBaixar").onclick=()=>{if(!DBW)return;const td=new TextDecoder(),te=new Text
 /* ================= faltam sair do Databricks (escolhidas pela Fernanda) ================= */
 // conjunto do dia: o que a Fernanda marcou para esta base; se não marcou, o que a carteira já mostra baixado
 function fsConjunto(){if(!hoje)return new Set();const D=derivar().filter(x=>clean(x.t));const ok=new Set(D.map(x=>x.os));
+  // número digitado pela Fernanda: mostra essa quantidade das que têm tratativa (primeiro as que a carteira já mostra baixadas, depois as mais antigas)
+  if(S.faltamSair&&S.faltamSair.data===hoje.data){let bx=new Set();try{bx=new Set(bnLista().map(x=>x.os));}catch(e){}
+    const ord=D.slice().sort((a,b)=>(bx.has(b.os)-bx.has(a.os))||((Number(b.r[I.dias])||0)-(Number(a.r[I.dias])||0)));return new Set(ord.slice(0,Math.max(0,S.faltamSair.n)).map(x=>x.os));}
   if(S.fsSel&&S.fsSel.data===hoje.data)return new Set(S.fsSel.os.filter(o=>ok.has(o)));
   try{return new Set(bnLista().filter(x=>clean(x.t)).map(x=>x.os));}catch(e){return new Set();}}
 let fsMarc=new Set(),fsQv="";
@@ -1804,7 +1807,7 @@ $("bxCola").addEventListener("drop",e=>e.preventDefault());
 
 /* ================= eventos ================= */
 function aba(n){$("t-bn").setAttribute("aria-selected",n==="bn");$("v-bn").hidden=n!=="bn";if(n==="bn")setTimeout(bnRender,0);setTimeout(()=>{const pv=!$("v-painel").hidden;$("lateral").hidden=!pv;document.querySelector(".wrap").classList.toggle("comlado",pv);},0);if(n==="bx"&&$("t-bx").hidden)n="painel";if(n==="db"&&$("t-db").hidden)n="painel";$("t-db").setAttribute("aria-selected",n==="db");$("v-db").hidden=n!=="db";if(n==="cz"&&$("t-cz").hidden)n="painel";$("t-cz").setAttribute("aria-selected",n==="cz");$("v-cz").hidden=n!=="cz";if(n==="cz")czRender();$("t-bx").setAttribute("aria-selected",n==="bx");$("v-bx").hidden=n!=="bx";$("t-painel").setAttribute("aria-selected",n==="painel");$("t-os").setAttribute("aria-selected",n==="os");$("v-painel").hidden=n!=="painel";$("v-os").hidden=n!=="os";if(n==="bx")bxRender();if(n==="os")renderLista();lsSet("aba",n);}
-$("t-painel").onclick=()=>aba("painel");$("t-os").onclick=()=>aba("os");$("t-bx").onclick=()=>aba("bx");$("t-bn").onclick=()=>aba("bn");$("kpis").addEventListener("click",e=>{const ed=e.target.closest("[data-fsed]");if(ed){e.stopPropagation();e.preventDefault();fsAbrir();return;}const c=e.target.closest("[data-aba]");if(c){e.stopPropagation();aba(c.dataset.aba);window.scrollTo({top:0,behavior:"smooth"});}},true);$("t-db").onclick=()=>aba("db");$("t-cz").onclick=()=>aba("cz");
+$("t-painel").onclick=()=>aba("painel");$("t-os").onclick=()=>aba("os");$("t-bx").onclick=()=>aba("bx");$("t-bn").onclick=()=>aba("bn");$("kpis").addEventListener("click",e=>{const ed=e.target.closest("[data-fsed]");if(ed){e.stopPropagation();e.preventDefault();const atual=S.faltamSair&&S.faltamSair.data===(hoje&&hoje.data)?S.faltamSair.n:"";const v=window.prompt("Quantas faltam sair do Databricks hoje? (deixe vazio para voltar à conta automática)",atual);if(v===null)return;const n=parseInt(String(v).replace(/\D/g,""),10);S.faltamSair=isNaN(n)?null:{data:hoje.data,n,em:Date.now()};agendarSalvar();render();return;}const c=e.target.closest("[data-aba]");if(c){e.stopPropagation();aba(c.dataset.aba);window.scrollTo({top:0,behavior:"smooth"});}},true);$("t-db").onclick=()=>aba("db");$("t-cz").onclick=()=>aba("cz");
 $("chips").addEventListener("click",e=>{const b=e.target.closest("[data-f]");if(!b)return;filtro=b.dataset.f;renderChips(derivar());renderLista();});
 let tb;$("busca").addEventListener("input",()=>{clearTimeout(tb);tb=setTimeout(()=>renderLista(),180);});
 $("faixa").addEventListener("change",()=>renderLista());
