@@ -496,7 +496,7 @@ body.bloq #login{max-width:520px;margin:20px auto}
 .ncab .nst small{display:block;font-weight:600;font-size:12px;color:#6B7672}
 .conn{border-radius:6px;border:0}
 /* blocos de números */
-.kpi.kw{grid-column:1/-1;cursor:default}.kw-ed{all:unset;cursor:pointer;margin-left:8px;font-weight:700;color:#00639A;font-size:12px}.kw-ed:hover{text-decoration:underline}.kpi.kw small{max-width:none}
+.kpi.kw{grid-column:1/-1}.kw-ed{all:unset;cursor:pointer;margin-left:8px;font-weight:700;color:#00639A;font-size:12px}.kw-ed:hover{text-decoration:underline}.kpi.kw small{max-width:none}
 .kpis{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important}
 .kpi,.kpi.hl{background:#fff!important;color:var(--ink)!important;border:0!important;border-radius:6px!important;box-shadow:var(--shadow)!important;display:grid!important;grid-template-columns:44px minmax(0,1fr) auto;grid-template-areas:"ic lbl v" "ic sm v";align-items:center;column-gap:12px;row-gap:2px;padding:16px 18px!important;min-height:86px}
 .kpi::before{display:none!important}
@@ -631,6 +631,9 @@ body{background:#E8EEF7}
   <aside id="lateral" hidden><article class="card"><header class="ch"><div><h3>Pontos de atenção</h3><p>o que pede ação hoje</p></div></header><div id="atencao"></div></article>
     <article class="card re-l" id="pRe"><header class="ch re-lh"><h3>Reincidências</h3><p id="reNota" hidden></p></header><button type="button" class="re-big re-bigc re-open" id="reOpen" title="Ver a lista completa e os gráficos"><b id="reN">–</b><span id="reBig">fornecimentos</span><em class="re-ver">Ver lista e gráficos ›</em></button>
       <div class="re-nv" id="reNv"></div><div class="re-f"><div class="seg2" id="reFx"></div></div><div id="reH"></div><div class="re-li" id="reT"></div></article></aside>
+  <div class="rm-bg" id="fsBg" hidden><section class="rm" role="dialog" aria-modal="true" aria-labelledby="fsT" style="width:min(1000px,100%)"><header class="rm-h"><div><h2 id="fsT">Faltam sair do Databricks</h2><p id="fsSub">marque, das que têm tratativa, as que já eram para ter saído</p></div><button type="button" class="rm-x" id="fsX" aria-label="Fechar">✕</button></header>
+    <div class="rm-b"><div class="rm-f"><b id="fsN" style="font-size:18px;color:#0B2545"></b><button type="button" class="rm-limpa" id="fsTodas">Marcar todas</button><button type="button" class="rm-limpa" id="fsNen">Desmarcar todas</button><button type="button" class="rm-limpa" id="fsAuto">Marcar as que a carteira já mostra baixadas</button><input id="fsQ" type="search" placeholder="Pesquisar fornecimento, OS, endereço ou tratativa"><button type="button" class="primary" id="fsOk">Salvar</button></div>
+    <div class="rm-t"><table><thead><tr><th style="width:34px"></th><th>Fornecimento</th><th>OS</th><th>Endereço</th><th>Dias</th><th>Tratativa</th></tr></thead><tbody id="fsTb"></tbody></table></div></div></section></div>
   <div class="rm-bg" id="rmBg" hidden><section class="rm" role="dialog" aria-modal="true" aria-labelledby="rmT"><header class="rm-h"><div><h2 id="rmT">Reincidências</h2><p id="rmSub"></p></div><button type="button" class="rm-x" id="rmX" aria-label="Fechar">✕</button></header><div class="rm-b" id="rmB"></div></section></div>
   <div class="ncab"><div class="rel"><b id="nHora">--:--:--</b><small id="nData"></small><div class="nbv" id="nBv">Ninguém conectado</div></div><div class="marca"><span class="gota"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2.5c-3.6 4.4-6.5 8-6.5 11.6a6.5 6.5 0 0 0 13 0C18.5 10.5 15.6 6.9 12 2.5Z" fill="#fff"/><path d="M9 14.5a3 3 0 0 0 3 3" stroke="#0B2545" stroke-width="1.8" stroke-linecap="round"/></svg></span><div class="mt">DATABRICKS<span>INTERLAGOS · GRAJAÚ · EMBU GUAÇU</span></div></div><div class="nst" id="nSt">Databricks<small>atualizado</small></div></div>
   <div class="conn">
@@ -1108,9 +1111,9 @@ function render(){
     {l:"Com tratativa",v:nf(H.com),s:pct(H.com,D.length)+" do total",ic:IC.com,go:{trat:"com"},t:"var(--green)",ts:"var(--green-soft)"},
     {l:"Sem tratativa",v:nf(H.sem),s:pct(H.sem,D.length)+" do total",ic:IC.sem,go:{trat:"sem"},t:"var(--orange)",ts:"var(--orange-soft)"},
     {l:"Mais de 31 dias",v:nf(H.porFaixa["+31 dias"]||0),s:"vs ontem · "+nf(C31.v31.length)+" viraram +31 hoje",ic:IC.atraso,go:{faixa:"+31 dias"},t:"var(--red)",ts:"var(--red-soft)",b:d31}];
-  {let nbn=0;try{nbn=bnLista().length;}catch(e){}const man=S.faltamSair&&S.faltamSair.data===hoje.data?S.faltamSair.n:null;
-   k.push({l:"Faltam sair do Databricks",v:nf(man!=null?man:nbn),s:"",ic:IC.com,t:"#23824F",ts:"#E3F3EA",w:true,ed:editor&&/^fernanda$/i.test(AC.nome||"")&&!window.__linkCoord});}
-  $("kpis").innerHTML=k.map(x=>`<div class="kpi${x.hl?" hl":""}${x.w?" kw":""}"${x.go?` data-go='${JSON.stringify(x.go)}' title="Ver estas OS"`:""}${x.aba?` data-aba="${x.aba}" title="Ver a lista"`:""} style="--tone:${x.t||""};--tone-soft:${x.ts||""}"><div class="top"><span class="lbl">${x.l}</span><span class="ic">${x.ic}</span></div><b>${x.v}</b><small>${x.b!=null?dB(x.b):""}${esc(x.s)}${x.ed?' <button type="button" class="kw-ed" data-fsed="1">✎ alterar número</button>':""}</small></div>`).join("");
+  {const fsN=fsConjunto().size;
+   k.push({l:"Faltam sair do Databricks",v:nf(fsN),s:fsN?"com tratativa · clique para ver":"",ic:IC.com,go:fsN?{esp:"fs"}:null,t:"#23824F",ts:"#E3F3EA",w:true,ed:editor&&/^fernanda$/i.test(AC.nome||"")&&!window.__linkCoord});}
+  $("kpis").innerHTML=k.map(x=>`<div class="kpi${x.hl?" hl":""}${x.w?" kw":""}"${x.go?` data-go='${JSON.stringify(x.go)}' title="Ver estas OS"`:""}${x.aba?` data-aba="${x.aba}" title="Ver a lista"`:""} style="--tone:${x.t||""};--tone-soft:${x.ts||""}"><div class="top"><span class="lbl">${x.l}</span><span class="ic">${x.ic}</span></div><b>${x.v}</b><small>${x.b!=null?dB(x.b):""}${esc(x.s)}${x.ed?' <button type="button" class="kw-ed" data-fsed="1">✎ escolher quais</button>':""}</small></div>`).join("");
   const FXC={"+31 dias":"#C2362B","15 a 30 dias":"#E07B24","7 a 15 dias":"#E8B53D","até 7 dias":"#2FA36B"};
   // ---- serviços
   const cats=CATS.concat(H.porCat.Outros?["Outros"]:[]);const smax=Math.max(1,...cats.map(c=>H.porCat[c]||0));
@@ -1286,12 +1289,12 @@ function filtrados(D){
   return V.sort((a,b)=>(b.dupOS-a.dupOS)||(Number(b.r[I.dias])-Number(a.r[I.dias]))||(a.r[I.end]<b.r[I.end]?-1:1));
 }
 function filtrosAtivos(){
-  const a=[];if(espSel)a.push(espSel==="osab"?"Aguardando execução (OS aberta, não executada)":espSel.startsWith("os:")?SIT[espSel.slice(3)]:espSel==="bx"?"Baixadas (amarelo na planilha da rede)":espSel==="c31os"?"+31 com tratativa · com OS aberta":espSel==="c31sem"?"+31 com tratativa · sem OS aberta":espSel==="c31"?"+31 com tratativa (ainda na base)":espSel.startsWith("c31t:")?"+31 com tratativa · "+espSel.slice(5):espSel.startsWith("p31t:")?"Viram +31 em até 7 dias · "+espSel.slice(5):espSel==="v31"?"Viraram +31 hoje":"Viram +31"+(/d\d/.test(espSel)?(espSel.slice(-1)==="1"?" amanhã":" em "+espSel.slice(-1)+" dias"):" em até 7 dias")+" · sem OS aberta"+({s:" · sem tratativa",v:" · para vistoriar",o:" · outras tratativas"}[espSel.charAt(3)]||""));if(filtro!=="Todas")a.push(filtro);if($("polo").value)a.push(poloNome($("polo").value));if($("faixa").value)a.push($("faixa").value);
+  const a=[];if(espSel)a.push(espSel==="fs"?"Faltam sair do Databricks":espSel==="osab"?"Aguardando execução (OS aberta, não executada)":espSel.startsWith("os:")?SIT[espSel.slice(3)]:espSel==="bx"?"Baixadas (amarelo na planilha da rede)":espSel==="c31os"?"+31 com tratativa · com OS aberta":espSel==="c31sem"?"+31 com tratativa · sem OS aberta":espSel==="c31"?"+31 com tratativa (ainda na base)":espSel.startsWith("c31t:")?"+31 com tratativa · "+espSel.slice(5):espSel.startsWith("p31t:")?"Viram +31 em até 7 dias · "+espSel.slice(5):espSel==="v31"?"Viraram +31 hoje":"Viram +31"+(/d\d/.test(espSel)?(espSel.slice(-1)==="1"?" amanhã":" em "+espSel.slice(-1)+" dias"):" em até 7 dias")+" · sem OS aberta"+({s:" · sem tratativa",v:" · para vistoriar",o:" · outras tratativas"}[espSel.charAt(3)]||""));if(filtro!=="Todas")a.push(filtro);if($("polo").value)a.push(poloNome($("polo").value));if($("faixa").value)a.push($("faixa").value);
   if($("fTrat").value)a.push($("fTrat").value==="sem"?"Sem tratativa":$("fTrat").value==="verif"?"Verificar (carteira)":"Com tratativa");if($("busca").value.trim())a.push(`busca: “${$("busca").value.trim()}”`);
   $("ativos").hidden=!a.length;$("ativos").innerHTML=a.length?`Mostrando: ${a.map(t=>`<span class="fa">${esc(t)}</span>`).join("")} <button type="button" id="limpar">Limpar filtros</button>`:"";
 }
 function irPara(o){
-  o=o||{};espSel=o.esp||"";espSet=new Set();if(espSel==="osab")espSet=new Set(derivar().filter(x=>{const k=sitOS(x);return k==="ag"||k==="ag?";}).map(x=>x.os));else if(espSel.startsWith("os:"))espSet=new Set(derivar().filter(x=>sitOS(x)===espSel.slice(3)).map(x=>x.os));else if(espSel==="bx")espSet=new Set(derivar().filter(x=>baixada(x.os)).map(x=>x.os));else if(espSel){const c=calc31(derivar());espSet=new Set(grupo31(c,espSel).map(x=>x.os));}
+  o=o||{};espSel=o.esp||"";espSet=new Set();if(espSel==="osab")espSet=new Set(derivar().filter(x=>{const k=sitOS(x);return k==="ag"||k==="ag?";}).map(x=>x.os));else if(espSel.startsWith("os:"))espSet=new Set(derivar().filter(x=>sitOS(x)===espSel.slice(3)).map(x=>x.os));else if(espSel==="bx")espSet=new Set(derivar().filter(x=>baixada(x.os)).map(x=>x.os));else if(espSel==="fs")espSet=fsConjunto();else if(espSel){const c=calc31(derivar());espSet=new Set(grupo31(c,espSel).map(x=>x.os));}
 filtro=o.cat||"Todas";$("polo").value=o.polo||"";$("faixa").value=o.faixa||"";$("fTrat").value=o.trat||"";$("busca").value=o.busca||"";
   aberto.clear();aba("os");renderChips(derivar());renderLista();window.scrollTo({top:0,behavior:"smooth"});
 }
@@ -1604,6 +1607,27 @@ $("dbBaixar").onclick=()=>{if(!DBW)return;const td=new TextDecoder(),te=new Text
   baixarBlob(zipStore(files),DBW.nome);agendarSalvar();aplicar();{const nNC=DBW.linhas.filter(x=>x.nc).length;dbMsgT(`Planilha baixada.${nNC?` ${nNC} ${nNC===1?"linha que não está":"linhas que não estão"} na carteira ${nNC===1?"ficou":"ficaram"} em amarelo clarinho${temGeral?" na GERAL":""}.`:""} As tratativas também foram atualizadas no painel.`);}};
 
 
+
+/* ================= faltam sair do Databricks (escolhidas pela Fernanda) ================= */
+// conjunto do dia: o que a Fernanda marcou para esta base; se não marcou, o que a carteira já mostra baixado
+function fsConjunto(){if(!hoje)return new Set();const D=derivar().filter(x=>clean(x.t));const ok=new Set(D.map(x=>x.os));
+  if(S.fsSel&&S.fsSel.data===hoje.data)return new Set(S.fsSel.os.filter(o=>ok.has(o)));
+  try{return new Set(bnLista().filter(x=>clean(x.t)).map(x=>x.os));}catch(e){return new Set();}}
+let fsMarc=new Set(),fsQv="";
+function fsAbrir(){fsMarc=new Set(fsConjunto());fsQv="";$("fsQ").value="";$("fsBg").hidden=false;document.body.style.overflow="hidden";fsRender();}
+function fsFechar(){$("fsBg").hidden=true;document.body.style.overflow="";}
+function fsRender(){const D=derivar().filter(x=>clean(x.t)).sort((a,b)=>(Number(b.r[I.dias])||0)-(Number(a.r[I.dias])||0));const q=U(fsQv.trim());
+  $("fsN").textContent=`${nf(fsMarc.size)} de ${nf(D.length)} com tratativa`;
+  $("fsTb").innerHTML=D.filter(x=>!q||U([x.r[I.forn],x.os,x.r[I.end],x.t].join(" ")).includes(q)).map(x=>`<tr data-fso="${esc(x.os)}" style="${fsMarc.has(x.os)?"background:#EAF5EE":""}"><td><input type="checkbox"${fsMarc.has(x.os)?" checked":""} aria-label="Falta sair"></td><td class="mono"><b>${esc(txN(x.r[I.forn]))}</b></td><td class="mono">${esc(txN(x.r[I.os]))}</td><td>${esc(String(x.r[I.end]||"").replace(/\.0{6,}/,""))}</td><td class="mono">${nf(Number(x.r[I.dias])||0)}</td><td><small style="color:#3E5163;font-size:12px">${esc(x.t)}</small></td></tr>`).join("");}
+$("fsX").onclick=fsFechar;
+$("fsBg").addEventListener("click",e=>{if(e.target.id==="fsBg"){fsFechar();return;}const tr=e.target.closest("tr[data-fso]");if(tr){const o=tr.dataset.fso;fsMarc.has(o)?fsMarc.delete(o):fsMarc.add(o);fsRender();}});
+$("fsQ").addEventListener("input",e=>{fsQv=e.target.value;fsRender();});
+$("fsTodas").onclick=()=>{for(const x of derivar())if(clean(x.t))fsMarc.add(x.os);fsRender();};
+$("fsNen").onclick=()=>{fsMarc.clear();fsRender();};
+$("fsAuto").onclick=()=>{try{for(const x of bnLista())if(clean(x.t))fsMarc.add(x.os);}catch(e){}fsRender();};
+$("fsOk").onclick=()=>{S.fsSel={data:hoje.data,os:[...fsMarc],em:Date.now()};agendarSalvar();fsFechar();render();msg(`Faltam sair do Databricks: ${fsMarc.size} marcadas.`);};
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("fsBg").hidden)fsFechar();});
+
 /* ================= baixadas que não saíram do Databricks ================= */
 const BN_SIT={ama:["Amarelo na planilha da rede","#B8860B"],exo:["OS do Databricks executada","#23824F"],sxo:["OS do Databricks baixada sem execução","#6B7785"],ext:["OS da tratativa executada","#1F7A4D"],sxt:["OS da tratativa baixada sem execução","#7A8794"]};
 function bnSit(x){if(baixada(x.os))return "ama";const st=(S.osExec&&S.osExec.st)||{};const o=st[x.os];if(o==="ex")return "exo";
@@ -1780,7 +1804,7 @@ $("bxCola").addEventListener("drop",e=>e.preventDefault());
 
 /* ================= eventos ================= */
 function aba(n){$("t-bn").setAttribute("aria-selected",n==="bn");$("v-bn").hidden=n!=="bn";if(n==="bn")setTimeout(bnRender,0);setTimeout(()=>{const pv=!$("v-painel").hidden;$("lateral").hidden=!pv;document.querySelector(".wrap").classList.toggle("comlado",pv);},0);if(n==="bx"&&$("t-bx").hidden)n="painel";if(n==="db"&&$("t-db").hidden)n="painel";$("t-db").setAttribute("aria-selected",n==="db");$("v-db").hidden=n!=="db";if(n==="cz"&&$("t-cz").hidden)n="painel";$("t-cz").setAttribute("aria-selected",n==="cz");$("v-cz").hidden=n!=="cz";if(n==="cz")czRender();$("t-bx").setAttribute("aria-selected",n==="bx");$("v-bx").hidden=n!=="bx";$("t-painel").setAttribute("aria-selected",n==="painel");$("t-os").setAttribute("aria-selected",n==="os");$("v-painel").hidden=n!=="painel";$("v-os").hidden=n!=="os";if(n==="bx")bxRender();if(n==="os")renderLista();lsSet("aba",n);}
-$("t-painel").onclick=()=>aba("painel");$("t-os").onclick=()=>aba("os");$("t-bx").onclick=()=>aba("bx");$("t-bn").onclick=()=>aba("bn");$("kpis").addEventListener("click",e=>{const ed=e.target.closest("[data-fsed]");if(ed){e.stopPropagation();const atual=S.faltamSair&&S.faltamSair.data===(hoje&&hoje.data)?S.faltamSair.n:"";const v=window.prompt("Quantas faltam sair do Databricks hoje? (deixe vazio para voltar à conta automática)",atual);if(v===null)return;const n=parseInt(String(v).replace(/\D/g,""),10);S.faltamSair=isNaN(n)?null:{data:hoje.data,n,por:AC.nome||"Fernanda",em:Date.now()};agendarSalvar();render();return;}const c=e.target.closest("[data-aba]");if(c){e.stopPropagation();aba(c.dataset.aba);window.scrollTo({top:0,behavior:"smooth"});}},true);$("t-db").onclick=()=>aba("db");$("t-cz").onclick=()=>aba("cz");
+$("t-painel").onclick=()=>aba("painel");$("t-os").onclick=()=>aba("os");$("t-bx").onclick=()=>aba("bx");$("t-bn").onclick=()=>aba("bn");$("kpis").addEventListener("click",e=>{const ed=e.target.closest("[data-fsed]");if(ed){e.stopPropagation();e.preventDefault();fsAbrir();return;}const c=e.target.closest("[data-aba]");if(c){e.stopPropagation();aba(c.dataset.aba);window.scrollTo({top:0,behavior:"smooth"});}},true);$("t-db").onclick=()=>aba("db");$("t-cz").onclick=()=>aba("cz");
 $("chips").addEventListener("click",e=>{const b=e.target.closest("[data-f]");if(!b)return;filtro=b.dataset.f;renderChips(derivar());renderLista();});
 let tb;$("busca").addEventListener("input",()=>{clearTimeout(tb);tb=setTimeout(()=>renderLista(),180);});
 $("faixa").addEventListener("change",()=>renderLista());
