@@ -1109,7 +1109,7 @@ function render(){
     {l:"Sem tratativa",v:nf(H.sem),s:pct(H.sem,D.length)+" do total",ic:IC.sem,go:{trat:"sem"},t:"var(--orange)",ts:"var(--orange-soft)"},
     {l:"Mais de 31 dias",v:nf(H.porFaixa["+31 dias"]||0),s:"vs ontem · "+nf(C31.v31.length)+" viraram +31 hoje",ic:IC.atraso,go:{faixa:"+31 dias"},t:"var(--red)",ts:"var(--red-soft)",b:d31}];
   {let nbn=0;try{nbn=bnLista().length;}catch(e){}const man=S.faltamSair&&S.faltamSair.data===hoje.data?S.faltamSair.n:null;
-   k.push({l:"Faltam sair do Databricks",v:nf(man!=null?man:nbn),s:"clique para ver a lista",ic:IC.com,aba:"bn",t:"#23824F",ts:"#E3F3EA",w:true,ed:editor&&/^fernanda$/i.test(AC.nome||"")});}
+   k.push({l:"Faltam sair do Databricks",v:nf(man!=null?man:nbn),s:"clique para ver a lista",ic:IC.com,aba:"bn",t:"#23824F",ts:"#E3F3EA",w:true,ed:editor&&/^fernanda$/i.test(AC.nome||"")&&!window.__linkCoord});}
   $("kpis").innerHTML=k.map(x=>`<div class="kpi${x.hl?" hl":""}${x.w?" kw":""}"${x.go?` data-go='${JSON.stringify(x.go)}' title="Ver estas OS"`:""}${x.aba?` data-aba="${x.aba}" title="Ver a lista"`:""} style="--tone:${x.t||""};--tone-soft:${x.ts||""}"><div class="top"><span class="lbl">${x.l}</span><span class="ic">${x.ic}</span></div><b>${x.v}</b><small>${x.b!=null?dB(x.b):""}${esc(x.s)}${x.ed?' <button type="button" class="kw-ed" data-fsed="1">✎ alterar número</button>':""}</small></div>`).join("");
   const FXC={"+31 dias":"#C2362B","15 a 30 dias":"#E07B24","7 a 15 dias":"#E8B53D","até 7 dias":"#2FA36B"};
   // ---- serviços
@@ -2030,7 +2030,7 @@ function lerAcesso(){try{const u=new URL(location.href);const k=u.searchParams.g
   try{const seg=decodeURIComponent(location.pathname.replace(/^\/+|\/+$/g,""));if(seg&&!/[?&]k=/.test(location.search)&&/^[a-z0-9-]{6,60}$/i.test(seg)&&seg!=="index.html"){lsSet("chave",seg);}}catch(e){}
   // no endereço principal (sem o final do link da coordenação) sempre pede quem vai entrar
   let slug="";try{slug=decodeURIComponent(location.pathname.replace(/^\/+|\/+$/g,""));}catch(e){}
-  const ehLinkCoord=(slug&&slug!=="index.html")||/[?&]k=/.test(location.search);
+  const ehLinkCoord=(slug&&slug!=="index.html")||/[?&]k=/.test(location.search);window.__linkCoord=!!ehLinkCoord;
   AC.k=ehLinkCoord?(lsGet("chave")||""):"";try{const a=JSON.parse(lsGet("analista")||"null");if(a){AC.nome=a.nome;AC.senha=a.senha;}}catch(e){}}
 const hdr=()=>({"x-chave":encodeURIComponent(AC.k),"x-nome":encodeURIComponent(AC.nome),"x-senha":encodeURIComponent(AC.senha)});
 async function api(metodo,corpo,q,rota){const o={method:metodo,headers:hdr(),cache:"no-store"};if(corpo){o.headers["Content-Type"]="application/json";o.body=JSON.stringify(corpo);}
