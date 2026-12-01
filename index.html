@@ -628,6 +628,7 @@ body{background:#E8EEF7}
 .avd-side.avd-estreito .av-g{padding:8px 10px 0;gap:10px}.avd-side.avd-estreito .av-i{font-size:12px;gap:7px;padding:3px 0}.avd-side.avd-estreito .av-t{font-size:11.5px}.avd-side.avd-estreito .av-t th,.avd-side.avd-estreito .av-t td{padding:4px 4px}.avd-side.avd-estreito .av-v{font-size:10.5px}.avd-side.avd-estreito .av-n{padding:0 10px 8px}
 body.avd-res .wrap{margin-left:auto;margin-right:calc(var(--avdw) + 20px)}body.avd-res .wrap.comlado{max-width:min(1640px,calc(100vw - var(--avdw) - 36px))}body.avd-res .wrap:not(.comlado){max-width:min(1400px,calc(100vw - var(--avdw) - 36px))}
 @media print{.avd-side{display:none}body.avd-res .wrap{margin-right:auto}}
+.avd-falta{color:#8A99A6;font-size:.9em}
 </style>
 </head>
 <body>
@@ -1430,7 +1431,7 @@ function reIdx(){const ds=Object.keys(S.linhas||{}).sort();const k=ds.join(",")+
   REIDX=M;REIDXk=k;return M;}
 function reInfo(r){const q=reQn(r);const x=reIdx().get(key(r[I.forn]));if(q>=2)return `<b class="re-sim">Sim · ${nf(q)} vezes</b> (Qtd OS hoje)${x&&x.priR?` · reincidente desde ${dm(x.priR)}, em ${nf(x.diasR)} ${x.diasR===1?"dia":"dias"} da base`:""}${x&&x.max>q?` · já chegou a ${nf(x.max)} vezes`:""}`;
   if(x&&x.diasR)return `Hoje não (Qtd OS ${nf(q)}) · já teve reincidência em ${nf(x.diasR)} ${x.diasR===1?"dia":"dias"} da base, desde ${dm(x.priR)}, até ${nf(x.max)} vezes`;return `Não · Qtd OS ${nf(q||0)}`;}
-function reMarcar(d,rows){if(!S||!d)return;S.reHist=S.reHist||{};const G=reGrupos(rows||[]);S.reHist[d]={n:G.length,n31:G.filter(g=>g.fx==="+31 dias").length};}
+function reMarcar(d,rows){if(!S||!d)return;S.reHist=S.reHist||{};const G=reGrupos(rows||[]);const fs={};for(const g of G)fs[key(g.forn)]=g.q;S.reHist[d]={n:G.length,n31:G.filter(g=>g.fx==="+31 dias").length,fs};}
 // completar o histórico com planilhas antigas (Detalhamento de dias anteriores)
 async function reCompletar(files){const out=[],erros=[];for(const f of files){try{const md=f.name.match(/(\d{4})-(\d{2})-(\d{2})/)||f.name.match(/(\d{2})[._-](\d{2})[._-](\d{4})/);
     if(!md){erros.push(f.name+" (sem data no nome)");continue;}const d=md[1].length===4?`${md[1]}-${md[2]}-${md[3]}`:`${md[3]}-${md[2]}-${md[1]}`;
@@ -1636,7 +1637,7 @@ function avdCalc(ym){const D=(S.dias||[]).filter(d=>d.data&&d.data.startsWith(ym
   const ini=D[0],fim=D[D.length-1];const n31=d=>d.n31!=null?d.n31:d.slim&&d.slim.length?d.slim.filter(x=>/31/.test(String(x[2]||""))&&!/15|30/.test(String(x[2]||""))).length:null;
   const H=S.reHist||{};const rd=Object.keys(H).filter(k=>k.startsWith(ym)).sort();
   // movimento das reincidências no mês (dia a dia, só nos dias com a lista de fornecimentos guardada)
-  const rf=rd.filter(k=>H[k].fs);let rEnt=null,rSai=null,rSub=null,rDe=null;
+  const rf=rd.filter(k=>H[k].fs&&k>="2026-11-16");let rEnt=null,rSai=null,rSub=null,rDe=null;
   if(rf.length>=2){const E=new Set(),Sa=new Set(),Su=new Set();for(let i=1;i<rf.length;i++){const P=H[rf[i-1]].fs,C=H[rf[i]].fs;for(const k in C){if(!(k in P))E.add(k);else if(C[k]>P[k])Su.add(k);}for(const k in P)if(!(k in C))Sa.add(k);}rEnt=E.size;rSai=Sa.size;rSub=Su.size;rDe=rf[0];}
   return {rEnt,rSai,rSub,rDe,dias:D.length,ini:ini.total,fim:fim.total,novas:D.reduce((a,d)=>a+(d.novas||0),0),saidas:D.reduce((a,d)=>a+(d.executadas||0),0),f31:n31(fim),i31:n31(ini),reI:rd.length?H[rd[0]].n:null,reF:rd.length?H[rd[rd.length-1]].n:null};}
 function renderAvd(){const side=$("avdSide");if(!side)return;if($("v-painel").hidden||!S){side.innerHTML="";document.body.classList.remove("avd-res");return;}
@@ -1653,7 +1654,8 @@ function renderAvd(){const side=$("avdSide");if(!side)return;if($("v-painel").hi
   it.push([A.saidas>=A.novas,"Fluxo",`Saíram <b>${nf(A.saidas)}</b> pendências e entraram <b>${nf(A.novas)}</b> novas: ${A.saidas>=A.novas?`<b>${nf(A.saidas-A.novas)} a mais</b> saindo do que entrando.`:`<b>${nf(A.novas-A.saidas)} a mais</b> entrando do que saindo.`}`]);
   if(A.f31!=null)it.push([A.i31==null||A.f31<=A.i31,"Mais de 31 dias",`<b>${nf(A.f31)}</b> pendências com mais de 31 dias no fim do mês${A.i31!=null?` (no início eram ${nf(A.i31)})`:""}.`]);
   if(A.reF!=null)it.push([A.reI==null||A.reF<=A.reI,"Reincidências",`<b>${nf(A.reF)}</b> fornecimentos com reincidência no fim do mês${A.reI!=null&&A.reI!==A.reF?` (no início eram ${nf(A.reI)})`:""}.`]);
-  if(A.rEnt!=null)it.push([A.rSai>=A.rEnt,"Movimento das reincidências",`<b>${nf(A.rEnt)}</b> entraram, <b>${nf(A.rSai)}</b> saíram e <b>${nf(A.rSub)}</b> evoluíram (aumentaram o nº de vezes)${A.rDe&&A.rDe.slice(8)!=="01"?` · contado desde ${dm(A.rDe)}`:""}.`]);
+  if(A.rEnt!=null){const ini=ymOf(ant)==="2026-11"?"2026-11-16":ymOf(ant)+"-01";const falta=A.rDe>ini;
+    it.push([A.rSai>=A.rEnt,"Fluxo de reincidências",`<b>${nf(A.rEnt)}</b> entraram, <b>${nf(A.rSai)}</b> saíram e <b>${nf(A.rSub)}</b> evoluíram (aumentaram o nº de vezes) · contado desde ${dm(A.rDe)}${falta?` <span class="avd-falta">(para contar desde ${dm(ini)}, suba os Detalhamentos de ${dm(ini)} em diante em “Completar histórico”)</span>`:""}.`]);}
   if(B){const c=[];const v=(a,b)=>a?Math.round((b-a)/a*100):null;const vf=v(B.fim,A.fim),vs=v(B.saidas,A.saidas);if(vf!=null)c.push(`pendências no fim do mês ${vf<0?"<b>"+(-vf)+"% menores</b>":vf>0?"<b>"+vf+"% maiores</b>":"iguais"}`);if(vs!=null)c.push(`saídas ${vs>0?"<b>"+vs+"% maiores</b>":vs<0?"<b>"+(-vs)+"% menores</b>":"iguais"}`);
     if(c.length)it.push([(vf==null||vf<=0),`Comparado a ${mes2}`,c.join(" · ")+"."]);}
   const vr=(a,b,inv)=>{if(a==null||b==null||!a)return "–";const x=Math.round((b-a)/a*100);if(!x)return '<span class="av-v">=</span>';const bom=inv?x<0:x>0;return `<span class="av-v ${bom?"ok":"ruim"}">${x>0?"▲":"▼"} ${Math.abs(x)}%</span>`;};
