@@ -1655,7 +1655,7 @@ function renderAvd(){const side=$("avdSide");if(!side)return;if($("v-painel").hi
   if(A.f31!=null)it.push([A.i31==null||A.f31<=A.i31,"Mais de 31 dias",`<b>${nf(A.f31)}</b> pendências com mais de 31 dias no fim do mês${A.i31!=null?` (no início eram ${nf(A.i31)})`:""}.`]);
   if(A.reF!=null)it.push([A.reI==null||A.reF<=A.reI,"Reincidências",`<b>${nf(A.reF)}</b> fornecimentos com reincidência no fim do mês${A.reI!=null&&A.reI!==A.reF?` (no início eram ${nf(A.reI)})`:""}.`]);
   if(A.rEnt!=null){const ini=ymOf(ant)==="2026-11"?"2026-11-16":ymOf(ant)+"-01";const falta=A.rDe>ini;
-    it.push([A.rSai>=A.rEnt,"Fluxo de reincidências",`<b>${nf(A.rEnt)}</b> entraram, <b>${nf(A.rSai)}</b> saíram e <b>${nf(A.rSub)}</b> evoluíram (aumentaram o nº de vezes) · contado desde ${dm(A.rDe)}.`]);}
+    it.push([A.rSai>=A.rEnt,"Fluxo de reincidências",`<b>${nf(A.rEnt)}</b> entraram, <b>${nf(A.rSai)}</b> saíram e <b>${nf(A.rSub)}</b> evoluíram (aumentaram o nº de vezes).`]);}
   if(B){const c=[];const v=(a,b)=>a?Math.round((b-a)/a*100):null;const vf=v(B.fim,A.fim),vs=v(B.saidas,A.saidas);if(vf!=null)c.push(`pendências no fim do mês ${vf<0?"<b>"+(-vf)+"% menores</b>":vf>0?"<b>"+vf+"% maiores</b>":"iguais"}`);if(vs!=null)c.push(`saídas ${vs>0?"<b>"+vs+"% maiores</b>":vs<0?"<b>"+(-vs)+"% menores</b>":"iguais"}`);
     if(c.length)it.push([(vf==null||vf<=0),`Comparado a ${mes2}`,c.join(" · ")+"."]);}
   const vr=(a,b,inv)=>{if(a==null||b==null||!a)return "–";const x=Math.round((b-a)/a*100);if(!x)return '<span class="av-v">=</span>';const bom=inv?x<0:x>0;return `<span class="av-v ${bom?"ok":"ruim"}">${x>0?"▲":"▼"} ${Math.abs(x)}%</span>`;};
