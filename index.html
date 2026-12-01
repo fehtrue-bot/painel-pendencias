@@ -608,6 +608,22 @@ body{background:#E8EEF7}
 .bn-c{display:inline-block;min-width:18px;margin-left:4px;padding:0 6px;border-radius:999px;background:#23824F;color:#fff;font-size:11px;line-height:18px;text-align:center}.bn-c:empty{display:none}
 .bn-f{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0}.bn-f input{flex:1;min-width:220px;font:inherit;font-size:14px;border:1px solid #C9D5DE;border-radius:9px;padding:8px 12px}
 .bn-s{display:inline-block;font-size:12px;font-weight:700;color:var(--c);background:color-mix(in srgb,var(--c) 12%,#fff);border-radius:6px;padding:2px 8px;white-space:nowrap}
+.avd-side{position:fixed;z-index:40}.avd-side:empty{display:none}
+.avd-side.avd-lado{right:16px;top:150px;max-height:calc(100vh - 170px);overflow:auto;border-radius:12px}
+.avd-side.avd-canto{right:16px;bottom:16px;width:min(420px,calc(100vw - 32px));max-height:60vh;overflow:auto;border-radius:12px}
+.avd-side.avd-fech{right:16px;bottom:16px}
+.avd-side .av{background:#fff;border:1px solid #D3DCE4;border-radius:12px;overflow:hidden;box-shadow:0 10px 30px rgba(11,37,64,.18)}
+.avd-side .av-h{display:flex;gap:10px;align-items:flex-start;background:#0B2545;color:#fff;padding:10px 14px;white-space:nowrap}.avd-side .av-h svg{color:#5CC8F0;margin-top:3px;flex:0 0 auto}
+.avd-side .av-tt{display:flex;flex-direction:column;gap:2px;min-width:0}.avd-side .av-l1{display:flex;align-items:baseline;gap:8px}.avd-side .av-k0{font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#9FB6CC}.avd-side .av-h b{color:#fff;font-size:15px}.avd-side .av-sc{color:#C9D7E3;font-size:12px}
+.avd-side .av-x{all:unset;cursor:pointer;margin-left:auto;color:#9FB6CC;font-size:13px;padding:0 3px}.avd-side .av-x:hover{color:#fff}
+.avd-side .av-g{display:grid;grid-template-columns:1fr;gap:14px;padding:12px 16px 0}.avd-side .av-st{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#0B2545;margin-bottom:6px}
+.avd-side .av-i{display:flex;gap:10px;align-items:flex-start;padding:5px 0;font-size:13.5px;line-height:1.45;color:#33424E}.avd-side .av-i b{color:#0B2545}.avd-side .av-i em{font-style:normal;font-weight:700;color:#0B2545;margin-right:6px}
+.avd-side .av-i i{flex:0 0 auto;width:8px;height:8px;border-radius:50%;margin-top:6px}.avd-side .av-i i.ok{background:#2FA36B}.avd-side .av-i i.ruim{background:#D9534A}
+.avd-side .av-t{width:100%;border-collapse:collapse;font-size:13.5px}.avd-side .av-t th{font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#6B7A86;text-align:right;padding:4px 8px;border-bottom:1px solid #DCE4EB;background:none}.avd-side .av-t td{padding:6px 8px;border-bottom:1px solid #F0F3F6;text-align:right;font-variant-numeric:tabular-nums;color:#0B2545}.avd-side .av-t td:first-child{text-align:left;color:#3E5163}.avd-side .av-t .av-a{color:#7A8794}
+.avd-side .av-v{font-size:12px;font-weight:700;color:#7A8794}.avd-side .av-v.ok{color:#1C7444}.avd-side .av-v.ruim{color:#C2362B}
+.avd-side .av-n{margin:10px 0 0;padding:0 16px 12px;font-size:10.5px;color:#9AA7B2}
+.avd-pill{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;background:#0B2545;color:#fff;font-size:12.5px;font-weight:700;box-shadow:0 6px 18px rgba(11,37,64,.18)}.avd-pill svg{color:#5CC8F0}.avd-pill:hover{background:#143a66}
+@media print{.avd-side{display:none}}
 </style>
 </head>
 <body>
@@ -627,6 +643,7 @@ body{background:#E8EEF7}
     <button id="baixar" type="button" class="ghost"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12M6 10l6 6 6-6M4 20h16"/></svg> Baixar Excel</button>
   </div>
 </div></header>
+<aside class="avd-side" id="avdSide" aria-label="Avaliação do mês"></aside>
 <div class="wrap">
   <aside id="lateral" hidden><article class="card"><header class="ch"><div><h3>Pontos de atenção</h3><p>o que pede ação hoje</p></div></header><div id="atencao"></div></article>
     <article class="card re-l" id="pRe"><header class="ch re-lh"><h3>Reincidências</h3><p id="reNota" hidden></p></header><button type="button" class="re-big re-bigc re-open" id="reOpen" title="Ver a lista completa e os gráficos"><b id="reN">–</b><span id="reBig">fornecimentos</span><em class="re-ver">Ver lista e gráficos ›</em></button>
@@ -1092,7 +1109,7 @@ function resumoDe(D){
 
 /* ================= telas ================= */
 function barra(a,b){const p=b?a*100/b:0;return `<div class="row" style="gap:8px;flex-wrap:nowrap"><div class="bar"><i style="width:${p.toFixed(1)}%"></i></div><span class="num" style="width:38px;text-align:right">${Math.round(p)}%</span></div>`;}
-function render(){
+function render(){setTimeout(()=>{try{renderAvd();}catch(e){}},0);
   if(!S||!hoje){
     $("sub").textContent=!S?"Área da equipe · Interlagos, Grajaú e Embu Guaçu":"Nenhuma base salva ainda. Clique em “Atualizar com os arquivos do dia”.";
     $("kpis").innerHTML="";$("cruzBox").innerHTML="";$("tbFaixa").innerHTML="";$("tbServ").innerHTML="";$("poloCards").innerHTML="";$("atencao").innerHTML="";$("chart").innerHTML="";$("tbHist").innerHTML="";$("chips").innerHTML="";
@@ -1608,6 +1625,35 @@ $("dbBaixar").onclick=()=>{if(!DBW)return;const td=new TextDecoder(),te=new Text
 
 
 
+
+/* ================= avaliação mensal do Databricks (card flutuante à direita) ================= */
+const MESESD=["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
+function avdCalc(ym){const D=(S.dias||[]).filter(d=>d.data&&d.data.startsWith(ym)&&d.total!=null).sort((a,b)=>a.data<b.data?-1:1);if(!D.length)return null;
+  const ini=D[0],fim=D[D.length-1];const n31=d=>d.slim&&d.slim.length?d.slim.filter(x=>x[2]==="+31 dias").length:null;
+  const H=S.reHist||{};const rd=Object.keys(H).filter(k=>k.startsWith(ym)).sort();
+  return {dias:D.length,ini:ini.total,fim:fim.total,novas:D.reduce((a,d)=>a+(d.novas||0),0),saidas:D.reduce((a,d)=>a+(d.executadas||0),0),f31:n31(fim),i31:n31(ini),reI:rd.length?H[rd[0]].n:null,reF:rd.length?H[rd[rd.length-1]].n:null};}
+function renderAvd(){const side=$("avdSide");if(!side)return;if($("v-painel").hidden||!S){side.innerHTML="";return;}
+  const hj=new Date();const ant=new Date(hj.getFullYear(),hj.getMonth()-1,1),ant2=new Date(hj.getFullYear(),hj.getMonth()-2,1);const ymOf=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`;
+  const A=avdCalc(ymOf(ant));if(!A){side.innerHTML="";return;}const B=avdCalc(ymOf(ant2));const mes=MESESD[ant.getMonth()],mes2=MESESD[ant2.getMonth()];const Mes=mes.charAt(0).toUpperCase()+mes.slice(1);
+  const w=document.querySelector(".wrap");const larg=w?window.innerWidth-w.getBoundingClientRect().right-24:0;const lado=larg>=360;
+  if(window.__avdFechado){side.className="avd-side avd-fech";side.style.width="";side.innerHTML=`<button type="button" class="avd-pill" id="avdAbre"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>Avaliação</button>`;$("avdAbre").onclick=()=>{window.__avdFechado=false;renderAvd();};return;}
+  side.className="avd-side "+(lado?"avd-lado":"avd-canto");side.style.width=lado?Math.min(540,larg-16)+"px":"";
+  const dP=A.fim-A.ini,vP=A.ini?Math.round(Math.abs(dP)/A.ini*100):0;const it=[];
+  it.push([dP<=0,"Pendências",dP<0?`Fechamos o mês com <b>${nf(A.fim)}</b> pendências, <b>${vP}% menos</b> que no início (${nf(A.ini)}).`:dP>0?`Fechamos o mês com <b>${nf(A.fim)}</b> pendências, <b>${vP}% mais</b> que no início (${nf(A.ini)}).`:`Fechamos o mês estáveis, com <b>${nf(A.fim)}</b> pendências.`]);
+  it.push([A.saidas>=A.novas,"Fluxo",`Saíram <b>${nf(A.saidas)}</b> pendências e entraram <b>${nf(A.novas)}</b> novas: ${A.saidas>=A.novas?`<b>${nf(A.saidas-A.novas)} a mais</b> saindo do que entrando.`:`<b>${nf(A.novas-A.saidas)} a mais</b> entrando do que saindo.`}`]);
+  if(A.f31!=null)it.push([A.i31==null||A.f31<=A.i31,"Mais de 31 dias",`<b>${nf(A.f31)}</b> pendências com mais de 31 dias no fim do mês${A.i31!=null?` (no início eram ${nf(A.i31)})`:""}.`]);
+  if(A.reF!=null)it.push([A.reI==null||A.reF<=A.reI,"Reincidências",`<b>${nf(A.reF)}</b> fornecimentos com reincidência no fim do mês${A.reI!=null&&A.reI!==A.reF?` (no início eram ${nf(A.reI)})`:""}.`]);
+  if(B){const c=[];const v=(a,b)=>a?Math.round((b-a)/a*100):null;const vf=v(B.fim,A.fim),vs=v(B.saidas,A.saidas);if(vf!=null)c.push(`pendências no fim do mês ${vf<0?"<b>"+(-vf)+"% menores</b>":vf>0?"<b>"+vf+"% maiores</b>":"iguais"}`);if(vs!=null)c.push(`saídas ${vs>0?"<b>"+vs+"% maiores</b>":vs<0?"<b>"+(-vs)+"% menores</b>":"iguais"}`);
+    if(c.length)it.push([(vf==null||vf<=0),`Comparado a ${mes2}`,c.join(" · ")+"."]);}
+  const vr=(a,b,inv)=>{if(a==null||b==null||!a)return "–";const x=Math.round((b-a)/a*100);if(!x)return '<span class="av-v">=</span>';const bom=inv?x<0:x>0;return `<span class="av-v ${bom?"ok":"ruim"}">${x>0?"▲":"▼"} ${Math.abs(x)}%</span>`;};
+  const L=[["Pendências no fim do mês","fim",true],["Novas no mês","novas",true],["Saídas no mês","saidas",false],["Mais de 31 dias (fim)","f31",true],["Reincidências (fim)","reF",true]];const fm=v=>v==null?"–":nf(v);const M3=x=>x.charAt(0).toUpperCase()+x.slice(1,3);
+  side.innerHTML=`<div class="av"><div class="av-h"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg><span class="av-tt"><span class="av-l1"><span class="av-k0">Avaliação mensal</span><b>${Mes}/${ant.getFullYear()}</b></span><span class="av-sc">Pendências do Databricks</span></span><button type="button" class="av-x" id="avdX" title="Fechar até atualizar a página" aria-label="Fechar">✕</button></div>
+   <div class="av-g"><div><div class="av-st">Análise do mês</div>${it.map(([bom,t,x])=>`<div class="av-i"><i class="${bom?"ok":"ruim"}"></i><span><em>${t}</em>${x}</span></div>`).join("")}</div>
+   <div><div class="av-st">${B?`Comparativo com ${mes2}`:"Números do mês"}</div><table class="av-t"><thead><tr><th></th>${B?`<th>${M3(mes2)}</th>`:""}<th>${M3(mes)}</th>${B?"<th>Variação</th>":""}</tr></thead><tbody>${L.map(([l,k,inv])=>`<tr><td>${l}</td>${B?`<td class="av-a">${fm(B[k])}</td>`:""}<td><b>${fm(A[k])}</b></td>${B?`<td>${vr(B[k],A[k],inv)}</td>`:""}</tr>`).join("")}</tbody></table></div></div>
+   <p class="av-n">Base: ${nf(A.dias)} dias com planilha do Databricks em ${mes}${B?` e ${nf(B.dias)} em ${mes2}`:""} · verde = resultado favorável, vermelho = ponto de atenção.</p></div>`;
+  $("avdX").onclick=()=>{window.__avdFechado=true;renderAvd();};}
+{let rz=null;window.addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(()=>{try{renderAvd();}catch(e){}},200);});}
+
 /* ================= faltam sair do Databricks (escolhidas pela Fernanda) ================= */
 // conjunto do dia: o que a Fernanda marcou para esta base; se não marcou, o que a carteira já mostra baixado
 function fsConjunto(){if(!hoje)return new Set();const D=derivar().filter(x=>clean(x.t));const ok=new Set(D.map(x=>x.os));
@@ -1806,7 +1852,7 @@ $("bxCola").addEventListener("paste",async e=>{e.preventDefault();const cd=e.cli
 $("bxCola").addEventListener("drop",e=>e.preventDefault());
 
 /* ================= eventos ================= */
-function aba(n){$("t-bn").setAttribute("aria-selected",n==="bn");$("v-bn").hidden=n!=="bn";if(n==="bn")setTimeout(bnRender,0);setTimeout(()=>{const pv=!$("v-painel").hidden;$("lateral").hidden=!pv;document.querySelector(".wrap").classList.toggle("comlado",pv);},0);if(n==="bx"&&$("t-bx").hidden)n="painel";if(n==="db"&&$("t-db").hidden)n="painel";$("t-db").setAttribute("aria-selected",n==="db");$("v-db").hidden=n!=="db";if(n==="cz"&&$("t-cz").hidden)n="painel";$("t-cz").setAttribute("aria-selected",n==="cz");$("v-cz").hidden=n!=="cz";if(n==="cz")czRender();$("t-bx").setAttribute("aria-selected",n==="bx");$("v-bx").hidden=n!=="bx";$("t-painel").setAttribute("aria-selected",n==="painel");$("t-os").setAttribute("aria-selected",n==="os");$("v-painel").hidden=n!=="painel";$("v-os").hidden=n!=="os";if(n==="bx")bxRender();if(n==="os")renderLista();lsSet("aba",n);}
+function aba(n){setTimeout(()=>{try{renderAvd();}catch(e){}},30);$("t-bn").setAttribute("aria-selected",n==="bn");$("v-bn").hidden=n!=="bn";if(n==="bn")setTimeout(bnRender,0);setTimeout(()=>{const pv=!$("v-painel").hidden;$("lateral").hidden=!pv;document.querySelector(".wrap").classList.toggle("comlado",pv);},0);if(n==="bx"&&$("t-bx").hidden)n="painel";if(n==="db"&&$("t-db").hidden)n="painel";$("t-db").setAttribute("aria-selected",n==="db");$("v-db").hidden=n!=="db";if(n==="cz"&&$("t-cz").hidden)n="painel";$("t-cz").setAttribute("aria-selected",n==="cz");$("v-cz").hidden=n!=="cz";if(n==="cz")czRender();$("t-bx").setAttribute("aria-selected",n==="bx");$("v-bx").hidden=n!=="bx";$("t-painel").setAttribute("aria-selected",n==="painel");$("t-os").setAttribute("aria-selected",n==="os");$("v-painel").hidden=n!=="painel";$("v-os").hidden=n!=="os";if(n==="bx")bxRender();if(n==="os")renderLista();lsSet("aba",n);}
 $("t-painel").onclick=()=>aba("painel");$("t-os").onclick=()=>aba("os");$("t-bx").onclick=()=>aba("bx");$("t-bn").onclick=()=>aba("bn");$("kpis").addEventListener("click",e=>{const ed=e.target.closest("[data-fsed]");if(ed){e.stopPropagation();e.preventDefault();const atual=S.faltamSair&&S.faltamSair.data===(hoje&&hoje.data)?S.faltamSair.n:"";const v=window.prompt("Quantas faltam sair do Databricks hoje? (deixe vazio para voltar à conta automática)",atual);if(v===null)return;const n=parseInt(String(v).replace(/\D/g,""),10);S.faltamSair=isNaN(n)?null:{data:hoje.data,n,em:Date.now()};agendarSalvar();render();return;}const c=e.target.closest("[data-aba]");if(c){e.stopPropagation();aba(c.dataset.aba);window.scrollTo({top:0,behavior:"smooth"});}},true);$("t-db").onclick=()=>aba("db");$("t-cz").onclick=()=>aba("cz");
 $("chips").addEventListener("click",e=>{const b=e.target.closest("[data-f]");if(!b)return;filtro=b.dataset.f;renderChips(derivar());renderLista();});
 let tb;$("busca").addEventListener("input",()=>{clearTimeout(tb);tb=setTimeout(()=>renderLista(),180);});
