@@ -1654,6 +1654,8 @@ function avdCalc(ym){const D=(S.dias||[]).filter(d=>d.data&&d.data.startsWith(ym
   const rf=rd.filter(k=>H[k].fs&&k>="2026-11-16");let rEnt=null,rSai=null,rSub=null,rDe=null;
   if(rf.length>=2){const E=new Set(),Sa=new Set(),Su=new Set();for(let i=1;i<rf.length;i++){const P=H[rf[i-1]].fs,C=H[rf[i]].fs;for(const k in C){if(!(k in P))E.add(k);else if(C[k]>P[k])Su.add(k);}for(const k in P)if(!(k in C))Sa.add(k);}rEnt=E.size;rSai=Sa.size;rSub=Su.size;rDe=rf[0];}
   return {rEnt,rSai,rSub,rDe,dias:D.length,ini:ini.total,fim:fim.total,novas:D.reduce((a,d)=>a+(d.novas||0),0),saidas:D.reduce((a,d)=>a+(d.executadas||0),0),f31:n31(fim),i31:n31(ini),reI:rd.length?H[rd[0]].n:null,reF:rd.length?H[rd[rd.length-1]].n:null};}
+// avaliação: abre sozinha só no dia 1º de cada mês; nos outros dias fica só o botão "Avaliação"
+if(window.__avdFechado===undefined)window.__avdFechado=new Date().getDate()!==1;
 function renderAvd(){const side=$("avdSide");if(!side)return;if($("v-painel").hidden||!S){side.innerHTML="";document.body.classList.remove("avd-res");return;}
   const hj=new Date();const ant=new Date(hj.getFullYear(),hj.getMonth()-1,1),ant2=new Date(hj.getFullYear(),hj.getMonth()-2,1);const ymOf=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`;
   const A=avdCalc(ymOf(ant));if(!A){side.innerHTML="";document.body.classList.remove("avd-res");return;}const B=avdCalc(ymOf(ant2));const mes=MESESD[ant.getMonth()],mes2=MESESD[ant2.getMonth()];const Mes=mes.charAt(0).toUpperCase()+mes.slice(1);
