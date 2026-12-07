@@ -1432,7 +1432,7 @@ function reGrupos(rows,polo){const M=new Map();for(const x of rows){const r=x.r|
   let g=M.get(f);if(!g){g={f,forn:r[I.forn],end:r[I.end],q:0,d:-1,fx:"",tss:new Set(),fam:(()=>{const t=U(r[I.tss]),f=U(r[I.fam]);return t.includes("HIDROMETRO")||f.includes("HIDROMETRO")?"Hidro vazando":f.includes("OBSTRUCAO")||t.includes("DESOBSTRU")?"Obstrução":f.includes("VAZAMENTO")||t.includes("VAZAMENTO")?"Vazamento de água":"Outros";})(),os:[],polo:x.polo};M.set(f,g);}g.q=Math.max(g.q,q);if(d>g.d){g.d=d;g.fx=r[I.faixa];g.end=r[I.end];}g.tss.add(r[I.tss]);g.os.push(key(r[I.os]));(g.mot=g.mot||new Set()).add(reMotivo(r));}
   return [...M.values()];}
 // motivo da baixa anterior (coluna "Nota de Baixa"), agrupado em nomes simples
-function reMotivo(r){const raw=clean(r[I.res]||"")||clean(r[I.baixa]||"");const t=U(raw);if(!t)return "Sem resultado";
+function reMotivo(r){const raw=clean(r[I.mne]||"");const t=U(raw);if(!t)return "Sem MNE";
   if(/OUTRO SERVI/.test(t))return "Trata-se de outro serviço";if(/FECHAD|AUSENTE|NINGUEM/.test(t))return "Imóvel fechado";if(/NADA CONSTA|NAO CONSTATAD|NAO LOCALIZ.*VAZ|SEM VAZAMENTO|NORMAL/.test(t))return "Nada consta";
   if(/DUPLICID|DUPLICAD/.test(t))return "Duplicidade";if(/ENDERE/.test(t))return "Endereço não localizado";if(/CLIENTE|INTERN|PARTICULAR/.test(t))return "Responsabilidade do cliente";
   if(/EXECUTAD|CONCLUID|REALIZAD|CONSERTAD|SANAD/.test(t))return "Serviço executado";if(/IMPEDIMENT|IMPOSSIB|SEM ACESSO|ACESSO/.test(t))return "Sem acesso / impedimento";if(/TERCEIRO|OUTRA EMPRESA|ELETROPAULO|ENEL|COMGAS/.test(t))return "Terceiros";
@@ -1480,7 +1480,7 @@ function reRender(){if(!$("pRe"))return;reGuardar();const FXc={"+31 dias":"#C236
   // motivo da baixa anterior: lista com barrinha ao lado (clique filtra)
   const baseM=G.filter(g=>(!reFx||g.fx===reFx)&&(!reSrv||g.fam===reSrv));const cM={};for(const g of baseM)for(const m of (g.mot||[]))cM[m]=(cM[m]||0)+1;
   const ML=Object.entries(cM).sort((a,b)=>b[1]-a[1]);const mxM=Math.max(1,...ML.map(x=>x[1]));const CM=["#0B4F8A","#2E75B6","#5B9BD5","#E07B24","#C2362B","#7A4FB5","#2FA36B","#C9A227","#8A99A6","#5E6E7B"];
-  const motBox=ML.length?`<div class="re-mt"><div class="re-mth"><span>Resultado</span>${reMot?`<button type="button" class="re-mtx" data-remot="">limpar ✕</button>`:""}</div>${ML.map(([m,n],i)=>`<button type="button" class="re-mr" data-remot="${reMot===m?"":esc(m)}" aria-pressed="${reMot===m}"><span class="re-ml">${esc(m)}</span><span class="re-mb"><i style="width:${n/mxM*100}%;background:${CM[i%CM.length]}"></i></span><b>${nf(n)}</b></button>`).join("")}</div>`:"";
+  const motBox=ML.length?`<div class="re-mt"><div class="re-mth"><span>Resultado (MNE)</span>${reMot?`<button type="button" class="re-mtx" data-remot="">limpar ✕</button>`:""}</div>${ML.map(([m,n],i)=>`<button type="button" class="re-mr" data-remot="${reMot===m?"":esc(m)}" aria-pressed="${reMot===m}"><span class="re-ml">${esc(m)}</span><span class="re-mb"><i style="width:${n/mxM*100}%;background:${CM[i%CM.length]}"></i></span><b>${nf(n)}</b></button>`).join("")}</div>`:"";
   const modo=motBox+srvBar;
   if(reAgr==="srv"&&L.length){const F=new Map();for(const g of L){if(!F.has(g.fam))F.set(g.fam,[]);F.get(g.fam).push(g);}
     const FL=[...F].sort((a,b)=>b[1].length-a[1].length||a[0].localeCompare(b[0],"pt-BR"));
