@@ -1307,15 +1307,15 @@ const SIT={ag:"Aguardando execução (OS aberta)","ag?":"OS aberta · ainda não
 let osExecRodando=false;
 async function conferirOSExec(D){
   if(osExecRodando||!editor||U(AC.nome).trim()!=="FERNANDA")return;
-  const st=(S.osExec&&S.osExec.st)||{};const velho=!S.osExec||!S.osExec.alt||Date.now()-(S.osExec.em||0)>30*60000;
+  const st=(S.osExec&&S.osExec.st)||{};const velho=!S.osExec||S.osExec.v!==2||Date.now()-(S.osExec.em||0)>30*60000;
   const ns=[...new Set(D.flatMap(x=>baixada(x.os)?[]:numsP(x.t).concat([x.os])).filter(Boolean))];const falta=velho?ns:ns.filter(n=>!(n in st));if(!falta.length)return;
   osExecRodando=true;try{const novo=velho?{}:Object.assign({},st);let dc="";
     const alt=velho?{}:Object.assign({},S.osExec.alt||{});const lin={};for(const x of D)lin[x.os]=x;
-    for(let i=0;i<falta.length;i+=400){const r=await api("POST",{itens:falta.slice(i,i+400).map(os=>{const x=lin[os];return x?{os,end:String(x.r[I.end]||"").split(" / ")[0],forn:key(x.r[I.forn]),pde:key(x.r[I.pde])}:{os,end:""};})},"","baixas");if(!r||!r.carteira)return;dc=r.carteira.dc||dc;
+    for(let i=0;i<falta.length;i+=400){const r=await api("POST",{itens:falta.slice(i,i+400).map(os=>{const x=lin[os];return x?{os,end:String(x.r[I.end]||"").replace(/\.0{6,}/,"").split(" / ")[0],forn:key(x.r[I.forn]),pde:key(x.r[I.pde])}:{os,end:""};})},"","baixas");if(!r||!r.carteira)return;dc=r.carteira.dc||dc;
       // tratativa escrita sem OS: se a carteira tem OS aberta do mesmo fornecimento, conta como aguardando execução
-      for(const n of falta.slice(i,i+400)){const x=lin[n],rr=r.res[n];if(!x||!rr||!clean(x.t)||ehElev(x.t)||temOSp(x.t))continue;const a=osAlt(rr.temForn?Object.assign({},rr,{end:[]}):rr);if(a)alt[n]=a;else delete alt[n];}
+      for(const n of falta.slice(i,i+400)){const x=lin[n],rr=r.res[n];if(!x||!rr||!clean(x.t)||ehElev(x.t)||temOSp(x.t))continue;const a=osAltSO(rr);if(a)alt[n]=a;else delete alt[n];}
       for(const n of falta.slice(i,i+400)){const L=(r.res[n]&&r.res[n].os)||[];novo[n]=L.some(o=>o.fonte==="ca")?"ca":L.some(o=>o.fonte==="ex"&&o.conta)?"ex":L.some(o=>o.fonte==="ex")?"sx":L.some(o=>o.fonte==="ac")?"ac":"x";}}
-    S.osExec={em:Date.now(),dc,st:novo,alt};agendarSalvar();render();}
+    S.osExec={em:Date.now(),dc,st:novo,alt,v:2};agendarSalvar();render();}
   catch(e){}finally{osExecRodando=false;}}
 const semOS=t=>!temOSp(t);
 function grupo31(c,k){if(k==="v31")return c.v31;if(k==="p31")return c.p31;if(k==="c31")return c.c31;if(k==="c31os")return c.c31.filter(x=>!semOS(x.t));if(k==="c31sem")return c.c31.filter(x=>semOS(x.t));if(k.startsWith("c31t:")){const t=k.slice(5);return c.c31.filter(x=>tipoTrat(x.t)===t);}if(k.startsWith("p31t:")){const t=k.slice(5);return c.p31.filter(x=>tipoTrat(x.t)===t);}const m=k.match(/^p31([svo])?(?:d(\d))?$/);if(!m)return [];return c.p31.filter(x=>(!m[1]||x.tipo31===m[1])&&(!m[2]||x.falta===Number(m[2])));}
@@ -1558,11 +1558,14 @@ $("reAdd").addEventListener("change",async e=>{const fs=[...e.target.files];if(!
 function osAlt(rr){if(!rr)return null;const ab=x=>x.fonte==="ca"||x.fonte==="ac";
   const f=(rr.forn||[]).filter(ab);if(f.length){const x=f.find(o=>o.fonte==="ca")||f[0];return {os:key(x.os),tss:semAc(x.tss||""),via:"fornecimento"};}
   const e=[...new Map((rr.end||[]).filter(ab).map(o=>[key(o.os),o])).values()];if(e.length===1)return {os:key(e[0].os),tss:semAc(e[0].tss||""),via:"endereço"};return null;}
+// tratativa sem OS: 1º fornecimento/PDE; se não achar (ex.: vistoria de responsabilidade costuma vir sem fornecimento na carteira), qualquer OS aberta no mesmo endereço
+function osAltSO(rr){if(!rr)return null;const ab=x=>x.fonte==="ca"||x.fonte==="ac";const f=(rr.forn||[]).filter(ab);if(f.length){const x=f.find(o=>o.fonte==="ca")||f[0];return {os:key(x.os),tss:semAc(x.tss||""),via:"fornecimento"};}
+  const e=(rr.end||[]).filter(ab);if(e.length){const x=e.find(o=>o.fonte==="ca")||e[0];return {os:key(x.os),tss:semAc(x.tss||""),via:"endereço"};}return null;}
 const txtAlt=a=>`OS ${a.os}${a.tss?" - "+a.tss:""}`;
 // tratativa escrita sem número de OS: procura na carteira outra OS aberta do mesmo fornecimento/PDE (endereço só se a carteira não tiver fornecimento)
 async function altSemOS(L){const out={};const u=[...new Map(L.filter(x=>x.os).map(x=>[x.os,x])).values()];
   for(let i=0;i<u.length;i+=400){const p=u.slice(i,i+400);let r=null;try{r=await api("POST",{itens:p.map(x=>({os:x.os,end:x.end||"",forn:x.forn||"",pde:x.pde||""}))},"","baixas");}catch(e){}if(!r||!r.carteira)break;
-    for(const x of p){const rr=r.res[x.os];if(!rr)continue;const a=osAlt(rr.temForn?Object.assign({},rr,{end:[]}):rr);if(a)out[x.os]=a;}}
+    for(const x of p){const rr=r.res[x.os];if(!rr)continue;const a=osAltSO(rr);if(a)out[x.os]=a;}}
   return out;}
 const semOSok=t=>!!t&&!osDoTexto(t).length&&!ehElev(t)&&!/^(DATABRICKS|SENDO EXECUTADO|NAO ESTA MAIS)/.test(U(t));
 // estilo de célula com um preenchimento fixo (clona o estilo original e troca só a cor)
