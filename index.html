@@ -1292,8 +1292,9 @@ const baixada=os=>!!(S&&S.baixadas&&S.baixadas.os&&S.baixadas.os[os]);
 const osDaTrat=t=>{if(!osAberta(t))return [];const u=U(t||"").replace(/\bEX[\s.-]*OS\s*[:.Nº°-]*\s*\d{6,}/g," ");return [...new Set([...u.matchAll(/(?:^|[^A-Z])OS\s*[:.Nº°-]*\s*(\d{6,})/g)].map(m=>key(m[1])))];};
 // situação da OS da tratativa na carteira publicada: ag = aberta aguardando execução · ex = executada · sx = baixada sem execução · nf = não achada · "" = ainda não conferida
 function sitOS(x){if(baixada(x.os))return "bxa";const ns=osDaTrat(x.t);if(!ns.length)return null;const st=(S.osExec&&S.osExec.st)||{};const v=ns.map(n=>st[n]);
-  if(v.some(e=>e==="ca"||e==="ac"))return "ag";if(v.some(e=>e===undefined))return "ag?";if(v.every(e=>e==="ex"))return "ex";if(v.some(e=>e==="ex"))return "ex";if(v.some(e=>e==="sx"))return "sx";return "nf";}
-const SIT={ag:"Aguardando execução (OS aberta na carteira)","ag?":"OS aberta · ainda não conferida",ex:"OS da tratativa já executada",sx:"OS da tratativa baixada sem execução",nf:"OS da tratativa não está na carteira"};
+  // toda OS citada na tratativa conta como aguardando execução; só sai daí se a carteira mostrar que já foi executada ou baixada
+  if(v.some(e=>e==="ca"||e==="ac"))return "ag";if(v.length&&v.every(e=>e==="ex"||e==="sx"))return v.some(e=>e==="ex")?"ex":"sx";return "ag";}
+const SIT={ag:"Aguardando execução (OS aberta)","ag?":"OS aberta · ainda não conferida",ex:"OS da tratativa já executada",sx:"OS da tratativa baixada sem execução",nf:"OS da tratativa não está na carteira"};
 let osExecRodando=false;
 async function conferirOSExec(D){
   if(osExecRodando||!editor||U(AC.nome).trim()!=="FERNANDA")return;
