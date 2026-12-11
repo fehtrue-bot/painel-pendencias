@@ -1174,7 +1174,7 @@ function render(){setTimeout(()=>{try{renderAvd();}catch(e){}},0);
    const ln=(go,t,v,c,sub)=>`<div class="pa-l" data-go='${JSON.stringify(go)}' title="Ver estas OS">${c?`<i style="background:${c}"></i>`:'<i class="nd"></i>'}<span>${t}${sub?`<small>${sub}</small>`:""}</span><b>${nf(v)}</b><em>›</em></div>`;
    const bloco=(id,c,t,sub,v,corpo,extra)=>`<details class="pa" data-pa="${id}" style="--c:${c}"${PA_ABERTOS.has(id)?" open":""}><summary><span class="pa-t">${t}<small>${sub}${extra?" "+extra:""}</small></span><b class="pa-v">${v}</b><span class="pa-ch"></span></summary><div class="pa-c">${corpo}</div></details>`;
    const cap1=v=>{v=String(v);return v.charAt(0)+v.slice(1).toLowerCase();};
-   const osDe=t=>{if(!osAberta(t))return "";const m=U(t||"").replace(/\bEX[\s.-]*OS\b/g,"EXOS").match(/(?:^|[^A-Z])OS\s*[:.Nº°-]*\s*(\d{6,})/);return m?m[1]:"";};
+   const osDe=t=>{if(!temOSp(t))return "";const m=U(t||"").replace(/\bEX[\s.-]*OS\b/g,"EXOS").match(/(?:^|[^A-Z])OS\s*[:.Nº°-]*\s*(\d{6,})/);return m?m[1]:"";};
    // 1) prazos: uma linha por faixa
    const fx={};for(const [k2] of FAIXAS)fx[k2]={sem:0,com:0};for(const x of D){const f=fx[x.r[I.faixa]];if(f)clean(x.t)?f.com++:f.sem++;}
    const barra=`<div class="pa-bar">${FAIXAS.map(([k2])=>{const n=fx[k2].sem+fx[k2].com;return n?`<i style="flex:${n};background:${FXc[k2]}" title="${k2}: ${n}"></i>`:"";}).join("")}</div>`;
@@ -1292,12 +1292,15 @@ const osAberta=t=>{const u=U(t||"");if(u.includes("VISTORI"))return false;return
 const baixada=os=>!!(S&&S.baixadas&&S.baixadas.os&&S.baixadas.os[os]);
 // tipo da tratativa: elevatória parada · com OS · sem OS
 const ehElev=t=>{const u=U(t||"");return /ELEVAT|E\.?\s?E\.?\s?E\b|\bEEE\b/.test(u)&&/PARAD|INOPERA|DESLIGAD|SEM FUNCION|QUEBRAD|MANUTEN/.test(u)||/ELEVATORIA PARADA/.test(u);};
-const altDe=x=>{const a=S&&S.osExec&&S.osExec.alt;return a&&clean(x.t)&&!ehElev(x.t)&&!osDaTrat(x.t).length?a[x.os]||null:null;};
-const tipoT=x=>{if(!clean(x.t))return "";if(ehElev(x.t))return "elev";return osDaTrat(x.t).length||altDe(x)?"cos":"sos";};
+// no painel: tudo que tiver número (6+ dígitos) ou a palavra OS na tratativa conta como OS (aguardando execução), menos elevatória parada
+const temOSp=t=>{const u=U(t||"").replace(/\bEX[\s.-]*OS\s*[:.Nº°-]*\s*\d{6,}/g," ");if(!clean(t)||ehElev(t))return false;return /(^|[^A-Z])OS([^A-Z]|$)/.test(u)||/\d{6,}/.test(u);};
+const numsP=t=>{if(!temOSp(t))return [];const u=U(t||"").replace(/\bEX[\s.-]*OS\s*[:.Nº°-]*\s*\d{6,}/g," ");return [...new Set([...u.matchAll(/\d{6,}/g)].map(m=>key(m[0])))];};
+const altDe=x=>{const a=S&&S.osExec&&S.osExec.alt;return a&&clean(x.t)&&!ehElev(x.t)&&!temOSp(x.t)?a[x.os]||null:null;};
+const tipoT=x=>{if(!clean(x.t))return "";if(ehElev(x.t))return "elev";return temOSp(x.t)||altDe(x)?"cos":"sos";};
 // números de OS citados na tratativa (sem EX OS)
 const osDaTrat=t=>{if(!osAberta(t))return [];const u=U(t||"").replace(/\bEX[\s.-]*OS\s*[:.Nº°-]*\s*\d{6,}/g," ");return [...new Set([...u.matchAll(/(?:^|[^A-Z])OS\s*[:.Nº°-]*\s*(\d{6,})/g)].map(m=>key(m[1])))];};
 // situação da OS da tratativa na carteira publicada: ag = aberta aguardando execução · ex = executada · sx = baixada sem execução · nf = não achada · "" = ainda não conferida
-function sitOS(x){if(baixada(x.os))return "bxa";const ns=osDaTrat(x.t);if(!ns.length)return altDe(x)?"ag":null;const st=(S.osExec&&S.osExec.st)||{};const v=ns.map(n=>st[n]);
+function sitOS(x){if(baixada(x.os))return "bxa";const ns=numsP(x.t);if(!ns.length)return temOSp(x.t)||altDe(x)?"ag":null;const st=(S.osExec&&S.osExec.st)||{};const v=ns.map(n=>st[n]);
   // toda OS citada na tratativa conta como aguardando execução; só sai daí se a carteira mostrar que já foi executada ou baixada
   if(v.some(e=>e==="ca"||e==="ac"))return "ag";if(v.length&&v.every(e=>e==="ex"||e==="sx"))return v.some(e=>e==="ex")?"ex":"sx";return "ag";}
 const SIT={ag:"Aguardando execução (OS aberta)","ag?":"OS aberta · ainda não conferida",ex:"OS da tratativa já executada",sx:"OS da tratativa baixada sem execução",nf:"OS da tratativa não está na carteira"};
@@ -1305,16 +1308,16 @@ let osExecRodando=false;
 async function conferirOSExec(D){
   if(osExecRodando||!editor||U(AC.nome).trim()!=="FERNANDA")return;
   const st=(S.osExec&&S.osExec.st)||{};const velho=!S.osExec||!S.osExec.alt||Date.now()-(S.osExec.em||0)>30*60000;
-  const ns=[...new Set(D.flatMap(x=>baixada(x.os)?[]:osDaTrat(x.t).concat([x.os])).filter(Boolean))];const falta=velho?ns:ns.filter(n=>!(n in st));if(!falta.length)return;
+  const ns=[...new Set(D.flatMap(x=>baixada(x.os)?[]:numsP(x.t).concat([x.os])).filter(Boolean))];const falta=velho?ns:ns.filter(n=>!(n in st));if(!falta.length)return;
   osExecRodando=true;try{const novo=velho?{}:Object.assign({},st);let dc="";
     const alt=velho?{}:Object.assign({},S.osExec.alt||{});const lin={};for(const x of D)lin[x.os]=x;
     for(let i=0;i<falta.length;i+=400){const r=await api("POST",{itens:falta.slice(i,i+400).map(os=>{const x=lin[os];return x?{os,end:String(x.r[I.end]||"").split(" / ")[0],forn:key(x.r[I.forn]),pde:key(x.r[I.pde])}:{os,end:""};})},"","baixas");if(!r||!r.carteira)return;dc=r.carteira.dc||dc;
       // tratativa escrita sem OS: se a carteira tem OS aberta do mesmo fornecimento, conta como aguardando execução
-      for(const n of falta.slice(i,i+400)){const x=lin[n],rr=r.res[n];if(!x||!rr||!clean(x.t)||ehElev(x.t)||osDaTrat(x.t).length)continue;const a=osAlt(rr.temForn?Object.assign({},rr,{end:[]}):rr);if(a)alt[n]=a;else delete alt[n];}
+      for(const n of falta.slice(i,i+400)){const x=lin[n],rr=r.res[n];if(!x||!rr||!clean(x.t)||ehElev(x.t)||temOSp(x.t))continue;const a=osAlt(rr.temForn?Object.assign({},rr,{end:[]}):rr);if(a)alt[n]=a;else delete alt[n];}
       for(const n of falta.slice(i,i+400)){const L=(r.res[n]&&r.res[n].os)||[];novo[n]=L.some(o=>o.fonte==="ca")?"ca":L.some(o=>o.fonte==="ex"&&o.conta)?"ex":L.some(o=>o.fonte==="ex")?"sx":L.some(o=>o.fonte==="ac")?"ac":"x";}}
     S.osExec={em:Date.now(),dc,st:novo,alt};agendarSalvar();render();}
   catch(e){}finally{osExecRodando=false;}}
-const semOS=t=>!osAberta(t);
+const semOS=t=>!temOSp(t);
 function grupo31(c,k){if(k==="v31")return c.v31;if(k==="p31")return c.p31;if(k==="c31")return c.c31;if(k==="c31os")return c.c31.filter(x=>!semOS(x.t));if(k==="c31sem")return c.c31.filter(x=>semOS(x.t));if(k.startsWith("c31t:")){const t=k.slice(5);return c.c31.filter(x=>tipoTrat(x.t)===t);}if(k.startsWith("p31t:")){const t=k.slice(5);return c.p31.filter(x=>tipoTrat(x.t)===t);}const m=k.match(/^p31([svo])?(?:d(\d))?$/);if(!m)return [];return c.p31.filter(x=>(!m[1]||x.tipo31===m[1])&&(!m[2]||x.falta===Number(m[2])));}
 function filtrados(D){
   const q=U($("busca").value).trim(),ft=$("fTrat").value,pf=$("polo").value,fx=$("faixa").value;
@@ -1731,7 +1734,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("fsBg").hidden)f
 /* ================= baixadas que não saíram do Databricks ================= */
 const BN_SIT={ama:["Amarelo na planilha da rede","#B8860B"],exo:["OS do Databricks executada","#23824F"],sxo:["OS do Databricks baixada sem execução","#6B7785"],ext:["OS da tratativa executada","#1F7A4D"],sxt:["OS da tratativa baixada sem execução","#7A8794"]};
 function bnSit(x){if(baixada(x.os))return "ama";const st=(S.osExec&&S.osExec.st)||{};const o=st[x.os];if(o==="ex")return "exo";
-  const ns=osDaTrat(x.t);const v=ns.map(n=>st[n]);if(ns.length&&!v.some(e=>e==="ca"||e==="ac")){if(v.some(e=>e==="ex"))return "ext";if(v.length&&v.every(e=>e==="sx"))return "sxt";}
+  const ns=numsP(x.t);const v=ns.map(n=>st[n]);if(ns.length&&!v.some(e=>e==="ca"||e==="ac")){if(v.some(e=>e==="ex"))return "ext";if(v.length&&v.every(e=>e==="sx"))return "sxt";}
   if(o==="sx"&&!v.some(e=>e==="ca"||e==="ac"))return "sxo";return null;}
 function bnLista(){if(!hoje)return [];return derivar().map(x=>Object.assign({},x,{bn:bnSit(x)})).filter(x=>x.bn);}
 function bnConta(){try{const n=bnLista().length;$("bnC").textContent=n?nf(n):"";}catch(e){}}
