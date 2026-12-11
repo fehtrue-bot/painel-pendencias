@@ -1295,7 +1295,7 @@ const ehElev=t=>{const u=U(t||"");return /ELEVAT|E\.?\s?E\.?\s?E\b|\bEEE\b/.test
 // no painel: tudo que tiver número (6+ dígitos) ou a palavra OS na tratativa conta como OS (aguardando execução), menos elevatória parada
 const temOSp=t=>{const u=U(t||"").replace(/\bEX[\s.-]*OS\s*[:.Nº°-]*\s*\d{6,}/g," ");if(!clean(t)||ehElev(t))return false;return /(^|[^A-Z])OS([^A-Z]|$)/.test(u)||/\d{6,}/.test(u);};
 const numsP=t=>{if(!temOSp(t))return [];const u=U(t||"").replace(/\bEX[\s.-]*OS\s*[:.Nº°-]*\s*\d{6,}/g," ");return [...new Set([...u.matchAll(/\d{6,}/g)].map(m=>key(m[0])))];};
-const altDe=x=>{const a=S&&S.osExec&&S.osExec.alt;return a&&!ehElev(x.t)&&!numsP(x.t).length?a[x.os]||null:null;};
+const altDe=x=>{const a=S&&S.osExec&&S.osExec.alt;return a&&!ehElev(x.t)?a[x.os]||null:null;};
 const tipoT=x=>{if(!clean(x.t))return "";if(ehElev(x.t))return "elev";return temOSp(x.t)||altDe(x)?"cos":"sos";};
 // números de OS citados na tratativa (sem EX OS)
 const osDaTrat=t=>{if(!osAberta(t))return [];const u=U(t||"").replace(/\bEX[\s.-]*OS\s*[:.Nº°-]*\s*\d{6,}/g," ");return [...new Set([...u.matchAll(/(?:^|[^A-Z])OS\s*[:.Nº°-]*\s*(\d{6,})/g)].map(m=>key(m[1])))];};
@@ -1307,7 +1307,11 @@ const SIT={ag:"Aguardando execução (OS aberta)","ag?":"OS aberta · ainda não
 let osExecRodando=false;
 // preenche a tratativa com a OS aberta achada na carteira (fornecimento/endereço), menos elevatória parada
 function preencherAlt(D){const alt=S&&S.osExec&&S.osExec.alt;if(!alt||!editor||U(AC.nome).trim()!=="FERNANDA")return 0;let n=0;
-  for(const x of D){const al=alt[x.os];if(!al||ehElev(x.t)||numsP(x.t).length)continue;const tx=`DATABRICKS - OS ${al.os}${al.tss?" - "+U(al.tss):""}`;if(U(tx)===U(clean(x.t)))continue;S.trat[x.os]={texto:tx,em:Date.now(),por:"OS aberta na carteira",antes:clean(x.t)};x.t=tx;n++;}
+  const st=S.osExec.st||{};
+  for(const x of D){const al=alt[x.os];if(!al||ehElev(x.t))continue;const ns=numsP(x.t);
+    // apaga o que estiver escrito e põe só "OS nº - serviço"; se o Status já cita outra OS, só troca quando essa OS não está mais aberta na carteira
+    if(ns.length&&!ns.includes(al.os)&&!ns.every(n=>n in st&&st[n]!=="ca"&&st[n]!=="ac"))continue;
+    const tx=`OS ${al.os}${al.tss?" - "+U(al.tss):""}`;if(U(tx)===U(clean(x.t)))continue;S.trat[x.os]={texto:tx,em:Date.now(),por:"OS aberta na carteira",antes:clean(x.t)};x.t=tx;n++;}
   if(n){msg(`${n} ${n===1?"tratativa preenchida":"tratativas preenchidas"} com a OS aberta na carteira.`);agendarSalvar();}return n;}
 async function conferirOSExec(D){
   if(osExecRodando||!editor||U(AC.nome).trim()!=="FERNANDA")return;
