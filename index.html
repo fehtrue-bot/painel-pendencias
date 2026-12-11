@@ -1300,7 +1300,7 @@ const tipoT=x=>{if(!clean(x.t))return "";if(ehElev(x.t))return "elev";return tem
 // números de OS citados na tratativa (sem EX OS)
 const osDaTrat=t=>{if(!osAberta(t))return [];const u=U(t||"").replace(/\bEX[\s.-]*OS\s*[:.Nº°-]*\s*\d{6,}/g," ");return [...new Set([...u.matchAll(/(?:^|[^A-Z])OS\s*[:.Nº°-]*\s*(\d{6,})/g)].map(m=>key(m[1])))];};
 // situação da OS da tratativa na carteira publicada: ag = aberta aguardando execução · ex = executada · sx = baixada sem execução · nf = não achada · "" = ainda não conferida
-function sitOS(x){const ns=numsP(x.t);if(baixada(x.os))return !ns.length&&altDe(x)?"ag":"bxa";if(!ns.length)return temOSp(x.t)||altDe(x)?"ag":null;const st=(S.osExec&&S.osExec.st)||{};const v=ns.map(n=>st[n]);
+function sitOS(x){const ns=numsP(x.t);if(baixada(x.os)){const st0=(S.osExec&&S.osExec.st)||{};return (!ns.length&&altDe(x))||ns.some(n=>st0[n]==="ca"||st0[n]==="ac")?"ag":"bxa";}if(!ns.length)return temOSp(x.t)||altDe(x)?"ag":null;const st=(S.osExec&&S.osExec.st)||{};const v=ns.map(n=>st[n]);
   // toda OS citada na tratativa conta como aguardando execução; só sai daí se a carteira mostrar que já foi executada ou baixada
   if(v.some(e=>e==="ca"||e==="ac"))return "ag";if(v.length&&v.every(e=>e==="ex"||e==="sx"))return v.some(e=>e==="ex")?"ex":"sx";return "ag";}
 const SIT={ag:"Aguardando execução (OS aberta)","ag?":"OS aberta · ainda não conferida",ex:"OS da tratativa já executada",sx:"OS da tratativa baixada sem execução",nf:"OS da tratativa não está na carteira"};
@@ -1308,14 +1308,17 @@ let osExecRodando=false;
 async function conferirOSExec(D){
   if(osExecRodando||!editor||U(AC.nome).trim()!=="FERNANDA")return;
   const st=(S.osExec&&S.osExec.st)||{};const velho=!S.osExec||S.osExec.v!==4||Date.now()-(S.osExec.em||0)>30*60000;
-  const ns=[...new Set(D.flatMap(x=>(baixada(x.os)?[]:numsP(x.t)).concat([x.os])).filter(Boolean))];const falta=velho?ns:ns.filter(n=>!(n in st));if(!falta.length)return;
+  const ns=[...new Set(D.flatMap(x=>numsP(x.t).concat([x.os])).filter(Boolean))];const falta=velho?ns:ns.filter(n=>!(n in st));if(!falta.length)return;
   osExecRodando=true;try{const novo=velho?{}:Object.assign({},st);let dc="";
     const alt=velho?{}:Object.assign({},S.osExec.alt||{});const lin={};for(const x of D)lin[x.os]=x;
     for(let i=0;i<falta.length;i+=400){const r=await api("POST",{itens:falta.slice(i,i+400).map(os=>{const x=lin[os];return x?{os,end:String(x.r[I.end]||"").replace(/\.0{6,}/,"").split(" / ")[0],forn:key(x.r[I.forn]),pde:key(x.r[I.pde])}:{os,end:""};})},"","baixas");if(!r||!r.carteira)return;dc=r.carteira.dc||dc;
       // tratativa escrita sem OS: se a carteira tem OS aberta do mesmo fornecimento, conta como aguardando execução
       for(const n of falta.slice(i,i+400)){const x=lin[n],rr=r.res[n];if(!x||!rr||ehElev(x.t))continue;const a=osAltSO(rr);if(a)alt[n]=a;else delete alt[n];}
       for(const n of falta.slice(i,i+400)){const L=(r.res[n]&&r.res[n].os)||[];novo[n]=L.some(o=>o.fonte==="ca")?"ca":L.some(o=>o.fonte==="ex"&&o.conta)?"ex":L.some(o=>o.fonte==="ex")?"sx":L.some(o=>o.fonte==="ac")?"ac":"x";}}
-    S.osExec={em:Date.now(),dc,st:novo,alt,v:4};agendarSalvar();render();}
+    S.osExec={em:Date.now(),dc,st:novo,alt,v:4};
+    // preenche a tratativa com a OS aberta achada na carteira (fornecimento/endereço), menos elevatória parada
+    {let n=0;for(const x of D){const al=alt[x.os];if(!al||ehElev(x.t)||numsP(x.t).length)continue;const tx=`DATABRICKS - OS ${al.os}${al.tss?" - "+U(al.tss):""}`;if(U(tx)===U(clean(x.t)))continue;S.trat[x.os]={texto:tx,em:Date.now(),por:"OS aberta na carteira",antes:clean(x.t)};n++;}
+     if(n)msg(`${n} ${n===1?"tratativa preenchida":"tratativas preenchidas"} com a OS aberta na carteira.`);}agendarSalvar();render();}
   catch(e){}finally{osExecRodando=false;}}
 const semOS=t=>!temOSp(t);
 function grupo31(c,k){if(k==="v31")return c.v31;if(k==="p31")return c.p31;if(k==="c31")return c.c31;if(k==="c31os")return c.c31.filter(x=>!semOS(x.t));if(k==="c31sem")return c.c31.filter(x=>semOS(x.t));if(k.startsWith("c31t:")){const t=k.slice(5);return c.c31.filter(x=>tipoTrat(x.t)===t);}if(k.startsWith("p31t:")){const t=k.slice(5);return c.p31.filter(x=>tipoTrat(x.t)===t);}const m=k.match(/^p31([svo])?(?:d(\d))?$/);if(!m)return [];return c.p31.filter(x=>(!m[1]||x.tipo31===m[1])&&(!m[2]||x.falta===Number(m[2])));}
