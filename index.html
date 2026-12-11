@@ -1292,23 +1292,27 @@ const osAberta=t=>{const u=U(t||"");if(u.includes("VISTORI"))return false;return
 const baixada=os=>!!(S&&S.baixadas&&S.baixadas.os&&S.baixadas.os[os]);
 // tipo da tratativa: elevatória parada · com OS · sem OS
 const ehElev=t=>{const u=U(t||"");return /ELEVAT|E\.?\s?E\.?\s?E\b|\bEEE\b/.test(u)&&/PARAD|INOPERA|DESLIGAD|SEM FUNCION|QUEBRAD|MANUTEN/.test(u)||/ELEVATORIA PARADA/.test(u);};
-const tipoT=x=>{if(!clean(x.t))return "";if(ehElev(x.t))return "elev";return osDaTrat(x.t).length?"cos":"sos";};
+const altDe=x=>{const a=S&&S.osExec&&S.osExec.alt;return a&&clean(x.t)&&!ehElev(x.t)&&!osDaTrat(x.t).length?a[x.os]||null:null;};
+const tipoT=x=>{if(!clean(x.t))return "";if(ehElev(x.t))return "elev";return osDaTrat(x.t).length||altDe(x)?"cos":"sos";};
 // números de OS citados na tratativa (sem EX OS)
 const osDaTrat=t=>{if(!osAberta(t))return [];const u=U(t||"").replace(/\bEX[\s.-]*OS\s*[:.Nº°-]*\s*\d{6,}/g," ");return [...new Set([...u.matchAll(/(?:^|[^A-Z])OS\s*[:.Nº°-]*\s*(\d{6,})/g)].map(m=>key(m[1])))];};
 // situação da OS da tratativa na carteira publicada: ag = aberta aguardando execução · ex = executada · sx = baixada sem execução · nf = não achada · "" = ainda não conferida
-function sitOS(x){if(baixada(x.os))return "bxa";const ns=osDaTrat(x.t);if(!ns.length)return null;const st=(S.osExec&&S.osExec.st)||{};const v=ns.map(n=>st[n]);
+function sitOS(x){if(baixada(x.os))return "bxa";const ns=osDaTrat(x.t);if(!ns.length)return altDe(x)?"ag":null;const st=(S.osExec&&S.osExec.st)||{};const v=ns.map(n=>st[n]);
   // toda OS citada na tratativa conta como aguardando execução; só sai daí se a carteira mostrar que já foi executada ou baixada
   if(v.some(e=>e==="ca"||e==="ac"))return "ag";if(v.length&&v.every(e=>e==="ex"||e==="sx"))return v.some(e=>e==="ex")?"ex":"sx";return "ag";}
 const SIT={ag:"Aguardando execução (OS aberta)","ag?":"OS aberta · ainda não conferida",ex:"OS da tratativa já executada",sx:"OS da tratativa baixada sem execução",nf:"OS da tratativa não está na carteira"};
 let osExecRodando=false;
 async function conferirOSExec(D){
   if(osExecRodando||!editor||U(AC.nome).trim()!=="FERNANDA")return;
-  const st=(S.osExec&&S.osExec.st)||{};const velho=!S.osExec||Date.now()-(S.osExec.em||0)>30*60000;
+  const st=(S.osExec&&S.osExec.st)||{};const velho=!S.osExec||!S.osExec.alt||Date.now()-(S.osExec.em||0)>30*60000;
   const ns=[...new Set(D.flatMap(x=>baixada(x.os)?[]:osDaTrat(x.t).concat([x.os])).filter(Boolean))];const falta=velho?ns:ns.filter(n=>!(n in st));if(!falta.length)return;
   osExecRodando=true;try{const novo=velho?{}:Object.assign({},st);let dc="";
-    for(let i=0;i<falta.length;i+=400){const r=await api("POST",{itens:falta.slice(i,i+400).map(os=>({os,end:""}))},"","baixas");if(!r||!r.carteira)return;dc=r.carteira.dc||dc;
+    const alt=velho?{}:Object.assign({},S.osExec.alt||{});const lin={};for(const x of D)lin[x.os]=x;
+    for(let i=0;i<falta.length;i+=400){const r=await api("POST",{itens:falta.slice(i,i+400).map(os=>{const x=lin[os];return x?{os,end:String(x.r[I.end]||"").split(" / ")[0],forn:key(x.r[I.forn]),pde:key(x.r[I.pde])}:{os,end:""};})},"","baixas");if(!r||!r.carteira)return;dc=r.carteira.dc||dc;
+      // tratativa escrita sem OS: se a carteira tem OS aberta do mesmo fornecimento, conta como aguardando execução
+      for(const n of falta.slice(i,i+400)){const x=lin[n],rr=r.res[n];if(!x||!rr||!clean(x.t)||ehElev(x.t)||osDaTrat(x.t).length)continue;const a=osAlt(rr.temForn?Object.assign({},rr,{end:[]}):rr);if(a)alt[n]=a;else delete alt[n];}
       for(const n of falta.slice(i,i+400)){const L=(r.res[n]&&r.res[n].os)||[];novo[n]=L.some(o=>o.fonte==="ca")?"ca":L.some(o=>o.fonte==="ex"&&o.conta)?"ex":L.some(o=>o.fonte==="ex")?"sx":L.some(o=>o.fonte==="ac")?"ac":"x";}}
-    S.osExec={em:Date.now(),dc,st:novo};agendarSalvar();render();}
+    S.osExec={em:Date.now(),dc,st:novo,alt};agendarSalvar();render();}
   catch(e){}finally{osExecRodando=false;}}
 const semOS=t=>!osAberta(t);
 function grupo31(c,k){if(k==="v31")return c.v31;if(k==="p31")return c.p31;if(k==="c31")return c.c31;if(k==="c31os")return c.c31.filter(x=>!semOS(x.t));if(k==="c31sem")return c.c31.filter(x=>semOS(x.t));if(k.startsWith("c31t:")){const t=k.slice(5);return c.c31.filter(x=>tipoTrat(x.t)===t);}if(k.startsWith("p31t:")){const t=k.slice(5);return c.p31.filter(x=>tipoTrat(x.t)===t);}const m=k.match(/^p31([svo])?(?:d(\d))?$/);if(!m)return [];return c.p31.filter(x=>(!m[1]||x.tipo31===m[1])&&(!m[2]||x.falta===Number(m[2])));}
@@ -1601,7 +1605,7 @@ $("dbOk").onclick=async()=>{if(!dbArqF)return;$("dbOk").disabled=true;dbMsgT("Le
     // tratativa escrita sem OS (menos elevatória parada): se a carteira já tem OS aberta do fornecimento, troca pela OS (azul)
     {const sl=[];for(const a of abas)a.g.forEach((r,i)=>{if(i<=a.hi||!r||a.am.has(i))return;const t=clean(r[a.iT]);if(!semOSok(t))return;sl.push({a,ri:i,t,os:key(r[a.iOS]),end:a.iE>=0?clean(String(r[a.iE]??"").replace(/\.0{6,}/,"")):"",forn:a.iF>=0?key(r[a.iF]):"",pde:a.iP>=0?key(r[a.iP]):""});});
      if(sl.length){dbMsgT(`Conferindo ${sl.length} tratativas sem OS na carteira…`);const AL=await altSemOS(sl);
-       for(const x of sl){const al=AL[x.os];if(!al)continue;const nv=txtAlt(al);linhas.push({aba:x.a.nome,a:x.a,ri:x.ri,os:x.os,end:x.end,de:x.t,para:nv,ok:U(nv)!==U(x.t),az:true,via:al.via,sit:"tratativa sem OS · achei OS aberta pelo "+al.via});}}}
+       for(const x of sl){const al=AL[x.os];if(!al)continue;const nv="DATABRICKS - "+txtAlt(al);linhas.push({aba:x.a.nome,a:x.a,ri:x.ri,os:x.os,end:x.end,de:x.t,para:nv,ok:U(nv)!==U(x.t),az:true,via:al.via,sit:"aguardando execução · tratativa sem OS, achei OS aberta pelo "+al.via});}}}
     DBW={nome:dbArqF.name,ents,abas,linhas,dc,em:Date.now()};dbRender();dbMsgT(`Pronto: ${linhas.filter(x=>x.ok&&!x.az).length} linhas vão receber DATABRICKS${linhas.some(x=>x.ok&&x.az)?` e ${linhas.filter(x=>x.ok&&x.az).length} vão trocar para a OS nova do fornecimento (em azul)`:""}.`);}
   catch(err){dbMsgT("Não consegui: "+err.message,true);}finally{$("dbOk").disabled=!dbArqF;}};
 function dbRender(){const tem=!!DBW;$("dbRes").hidden=!tem;if(!tem)return;const L=DBW.linhas;const nOk=L.filter(x=>x.ok&&!x.az).length,nAz=L.filter(x=>x.ok&&x.az).length,nJa=L.filter(x=>x.para&&!x.ok).length,nNao=L.filter(x=>!x.para).length;
@@ -1783,7 +1787,7 @@ $("rsOk").onclick=async()=>{if(!rsArqF)return;$("rsOk").disabled=true;rsMsgT("Le
     for(let i=0;i<nums.length;i+=400){let r=null;try{r=await api("POST",{itens:nums.slice(i,i+400).map(os=>{const c=cands.find(x=>x.ns.includes(os))||{};return {os,end:c.end||"",forn:c.fo||"",pde:c.pd||""};})},"","baixas");}catch(e){}if(!r||!r.carteira)throw new Error("a carteira ainda não está publicada pelo painel da Carteira de Serviços (preciso dela para saber quais OS ainda estão abertas)");dc=r.carteira.dc||dc;
       for(const n of nums.slice(i,i+400)){const X=(r.res[n]&&r.res[n].os)||[];const ab=X.find(o=>o.fonte==="ca")||X.find(o=>o.fonte==="ac");info[n]=ab?{ab:true,tss:semAc(ab.tss||"")}:{ab:false,alt:osAlt(r.res[n]),tss:semAc((X.find(o=>o.tss)||{}).tss||""),st:X.some(o=>o.fonte==="ex"&&o.conta)?"executada":X.some(o=>o.fonte==="ex")?"baixada sem execução":"não está na carteira"};}}
     const SO=cands.filter(x=>x.so);const ALs=SO.length?await altSemOS(SO.map(x=>({os:x.os,end:x.end,forn:x.fo,pde:x.pd}))):{};
-    const linhas=cands.filter(x=>!x.so||ALs[x.os]).map(x=>{if(x.so){const a2=ALs[x.os],pz=txtAlt(a2);return Object.assign(x,{para:pz,ok:U(pz)!==U(x.de),az:true,sit:"tratativa sem OS · achei OS aberta pelo "+a2.via});}const abertas=x.ns.filter(n=>info[n]&&info[n].ab);const fora=x.ns.filter(n=>!(info[n]&&info[n].ab));
+    const linhas=cands.filter(x=>!x.so||ALs[x.os]).map(x=>{if(x.so){const a2=ALs[x.os],pz="SENDO EXECUTADO NA "+U(txtAlt(a2));return Object.assign(x,{para:pz,ok:U(pz)!==U(x.de),az:true,sit:"aguardando execução · tratativa sem OS, achei OS aberta pelo "+a2.via});}const abertas=x.ns.filter(n=>info[n]&&info[n].ab);const fora=x.ns.filter(n=>!(info[n]&&info[n].ab));
       if(!x.am&&!abertas.length&&fora.length){const n2=fora.find(n=>info[n]&&info[n].alt&&!x.ns.includes(info[n].alt.os));
         if(n2){const a2=info[n2].alt;const pz=txtAlt(a2);return Object.assign(x,{para:pz,ok:U(pz)!==U(x.de),az:true,sit:"OS "+n2+" fora da carteira · achei outra aberta pelo "+a2.via});}
         const pf="NÃO ESTÁ MAIS NA CARTEIRA - OS "+fora.join(" / ");return Object.assign(x,{para:pf,ok:U(pf)!==U(x.de),fc:true,sit:fora.map(n=>info[n]?info[n].st:"").filter(Boolean).join(" / ")});}
