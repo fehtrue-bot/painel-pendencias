@@ -1305,9 +1305,14 @@ function sitOS(x){const ns=numsP(x.t);if(baixada(x.os)){const st0=(S.osExec&&S.o
   if(v.some(e=>e==="ca"||e==="ac"))return "ag";if(v.length&&v.every(e=>e==="ex"||e==="sx"))return v.some(e=>e==="ex")?"ex":"sx";return "ag";}
 const SIT={ag:"Aguardando execução (OS aberta)","ag?":"OS aberta · ainda não conferida",ex:"OS da tratativa já executada",sx:"OS da tratativa baixada sem execução",nf:"OS da tratativa não está na carteira"};
 let osExecRodando=false;
+// preenche a tratativa com a OS aberta achada na carteira (fornecimento/endereço), menos elevatória parada
+function preencherAlt(D){const alt=S&&S.osExec&&S.osExec.alt;if(!alt||!editor||U(AC.nome).trim()!=="FERNANDA")return 0;let n=0;
+  for(const x of D){const al=alt[x.os];if(!al||ehElev(x.t)||numsP(x.t).length)continue;const tx=`DATABRICKS - OS ${al.os}${al.tss?" - "+U(al.tss):""}`;if(U(tx)===U(clean(x.t)))continue;S.trat[x.os]={texto:tx,em:Date.now(),por:"OS aberta na carteira",antes:clean(x.t)};x.t=tx;n++;}
+  if(n){msg(`${n} ${n===1?"tratativa preenchida":"tratativas preenchidas"} com a OS aberta na carteira.`);agendarSalvar();}return n;}
 async function conferirOSExec(D){
   if(osExecRodando||!editor||U(AC.nome).trim()!=="FERNANDA")return;
   const st=(S.osExec&&S.osExec.st)||{};const velho=!S.osExec||S.osExec.v!==4||Date.now()-(S.osExec.em||0)>30*60000;
+  if(preencherAlt(D)){setTimeout(render,0);return;}
   const ns=[...new Set(D.flatMap(x=>numsP(x.t).concat([x.os])).filter(Boolean))];const falta=velho?ns:ns.filter(n=>!(n in st));if(!falta.length)return;
   osExecRodando=true;try{const novo=velho?{}:Object.assign({},st);let dc="";
     const alt=velho?{}:Object.assign({},S.osExec.alt||{});const lin={};for(const x of D)lin[x.os]=x;
@@ -1316,9 +1321,7 @@ async function conferirOSExec(D){
       for(const n of falta.slice(i,i+400)){const x=lin[n],rr=r.res[n];if(!x||!rr||ehElev(x.t))continue;const a=osAltSO(rr);if(a)alt[n]=a;else delete alt[n];}
       for(const n of falta.slice(i,i+400)){const L=(r.res[n]&&r.res[n].os)||[];novo[n]=L.some(o=>o.fonte==="ca")?"ca":L.some(o=>o.fonte==="ex"&&o.conta)?"ex":L.some(o=>o.fonte==="ex")?"sx":L.some(o=>o.fonte==="ac")?"ac":"x";}}
     S.osExec={em:Date.now(),dc,st:novo,alt,v:4};
-    // preenche a tratativa com a OS aberta achada na carteira (fornecimento/endereço), menos elevatória parada
-    {let n=0;for(const x of D){const al=alt[x.os];if(!al||ehElev(x.t)||numsP(x.t).length)continue;const tx=`DATABRICKS - OS ${al.os}${al.tss?" - "+U(al.tss):""}`;if(U(tx)===U(clean(x.t)))continue;S.trat[x.os]={texto:tx,em:Date.now(),por:"OS aberta na carteira",antes:clean(x.t)};n++;}
-     if(n)msg(`${n} ${n===1?"tratativa preenchida":"tratativas preenchidas"} com a OS aberta na carteira.`);}agendarSalvar();render();}
+    preencherAlt(D);agendarSalvar();render();}
   catch(e){}finally{osExecRodando=false;}}
 const semOS=t=>!temOSp(t);
 function grupo31(c,k){if(k==="v31")return c.v31;if(k==="p31")return c.p31;if(k==="c31")return c.c31;if(k==="c31os")return c.c31.filter(x=>!semOS(x.t));if(k==="c31sem")return c.c31.filter(x=>semOS(x.t));if(k.startsWith("c31t:")){const t=k.slice(5);return c.c31.filter(x=>tipoTrat(x.t)===t);}if(k.startsWith("p31t:")){const t=k.slice(5);return c.p31.filter(x=>tipoTrat(x.t)===t);}const m=k.match(/^p31([svo])?(?:d(\d))?$/);if(!m)return [];return c.p31.filter(x=>(!m[1]||x.tipo31===m[1])&&(!m[2]||x.falta===Number(m[2])));}
